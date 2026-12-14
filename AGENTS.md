@@ -14,8 +14,9 @@ work — read it first), `INTERNALS.md`, `SPONSORBLOCK-NOTES.md`.
 | `patches/src/main/kotlin` | the patches (Morphe patcher API, Kotlin) |
 | `extensions/src` | Java injected into the app: compiled with `javac` against `android.jar`, then `d8` into `ytvr-extension.dex` inside the `.mpp` |
 | `scripts/patch-and-install.ps1` | the one-command pipeline: build → patch → install |
+| `scripts/fetch-stock-apk.mjs` | downloads the newest stock APK from the store CDN straight into `apk/`, named for `check-apk.ps1`'s sweep ("download the newest apk" = `node scripts/fetch-stock-apk.mjs`; it prints the token steps when `apk/.meta-token` is missing or refused) |
 | `build/probe/` | gitignored scratch: headless harnesses, probe scripts, screenshots |
-| `apk/` | gitignored: the stock APK, patched builds, build logs |
+| `apk/` | gitignored: the stock APKs, patched builds, the official Morphe bundle, the fetch script's token file |
 
 ## Requirements
 
@@ -149,6 +150,14 @@ from the device.
   decision table, run by a `build.yml` step). They were promoted from hand-run `build/probe`
   harnesses. A fake `Context` is not possible — `android.jar`'s `ContextWrapper` constructor is a
   stub — so keep decision logic in pure functions and test those.
+* **A store update lands** (the `upstream-update` issue from the cron checker): run
+  `node scripts/fetch-stock-apk.mjs` — it downloads the newest LIVE binary into `apk/` through the
+  user's own Meta session, named so `check-apk.ps1`'s sweep classifies it. It prints the steps for
+  pasting the `oc_ac_at` cookie into `apk/.meta-token` whenever the token is missing or the CDN
+  refuses it; against a current checkout it is a no-op. Only the *newest* build is fetchable this
+  way — an exact older version is still a DownQuest/headset-backup job
+  (docs/GETTING-THE-APK.md). The download is hash-verified in-script and was measured
+  byte-identical to DownQuest's output for 1.93.10.
 * The headless **patch-run gate** `scripts/check-apk.ps1` patches every supported stock APK in
   `apk/` with the current bundle (`-NoInstall`, default options) and fails on any failed patch,
   audit finding or role mismatch. A version is "supported" when its verified
