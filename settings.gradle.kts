@@ -17,32 +17,37 @@ plugins {
     id("software.morphe.patches") version "2.3.1"
 }
 
-// Include morphe-patcher as a composite build when a clone sits next to this repo AND its
-// version matches the catalog -- the official bundle's own pattern, tightened: the patcher and
-// the smali jar are a versioned PAIR (the catalog's smali pin is the official bundle's own),
-// and a sibling at a different patcher version substitutes its classes over the pinned pair, a
-// mismatch that only bites at R8 (or later, silently). Version-matched substitution
-// keeps CI and local builds on the same pair; a mismatched sibling resolves from Maven Central
-// instead with a loud note.
+// A local morphe-patcher clone is used only when explicitly requested with
+// -PuseLocalPatcher=true, and only when its version matches the catalog. The default resolves
+// the published artifact from Maven Central: a clean local clone is byte-for-byte the release
+// anyway, and compiling it here adds noise and can pull the local clone out of step with CI.
+// The patcher and the smali jar are a versioned PAIR; a version-mismatched sibling must not
+// substitute its classes over the pinned pair (that only bites at R8, or later, silently).
+val useLocalPatcher = providers.gradleProperty("useLocalPatcher").orNull?.toBoolean() ?: false
 val catalogPatcherVersion = file("gradle/libs.versions.toml").readText()
     .lineSequence()
     .firstOrNull { it.trim().startsWith("morphe-patcher =") }
     ?.substringAfter("= \"")?.substringBefore("\"")
-val siblingProps = java.util.Properties()
-file("../morphe-patcher/gradle.properties").takeIf { it.exists() }?.inputStream()?.use {
-    siblingProps.load(it)
-}
-val siblingVersion = siblingProps.getProperty("version")
-if (siblingVersion != null && siblingVersion != catalogPatcherVersion) {
-    println(
-        "WARNING: ../morphe-patcher is v$siblingVersion but the catalog pins " +
-            "morphe-patcher $catalogPatcherVersion -- NOT substituting (the smali pin pairs " +
-            "with $catalogPatcherVersion); resolving from Maven Central. " +
-            "Check out v$catalogPatcherVersion in the sibling to use it."
-    )
-}
-if (siblingVersion != null && siblingVersion == catalogPatcherVersion) {
-    includeBuild("../morphe-patcher") {
+if (useLocalPatcher) {
+    val siblingDir = file("../morphe-patcher")
+    val siblingProps = java.util.Properties()
+    val siblingPropsFile = file("../morphe-patcher/gradle.properties")
+    if (!siblingDir.isDirectory || !siblingPropsFile.isFile) {
+        throw GradleException(
+            "-PuseLocalPatcher=true was requested but ../morphe-patcher is not a clone with " +
+                "gradle.properties",
+        )
+    }
+    siblingPropsFile.inputStream().use { siblingProps.load(it) }
+    val siblingVersion = siblingProps.getProperty("version")
+    if (siblingVersion != catalogPatcherVersion) {
+        throw GradleException(
+            "../morphe-patcher is v$siblingVersion but the catalog pins morphe-patcher " +
+                "$catalogPatcherVersion; check out v$catalogPatcherVersion to use the local " +
+                "composite build (the smali pin pairs with it).",
+        )
+    }
+    includeBuild(siblingDir) {
         dependencySubstitution {
             substitute(module("io.github.morpheapp:morphe-patcher")).using(project(":"))
         }

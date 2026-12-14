@@ -329,6 +329,9 @@ Gradle Plugin Portal, the patcher is `io.github.morpheapp:morphe-patcher` 2.9.0 
 (smali `a68ae1212f`, which matches the patcher's own pin), and the current hosts are Manager 2.11.0
 and Desktop 2.7.0 on patcher 2.9.0. `check-apk.ps1` passes with the Desktop 2.7.0 CLI, and no
 GitHub Packages credentials are involved.
+The local `../morphe-patcher` clone is used only with `-PuseLocalPatcher=true` (and must match the
+catalog version); the default resolves 2.9.0 from Maven Central so ordinary builds stay on the same
+pair as CI and do not carry the included build's own Gradle warnings.
 
 ## Where the raw material is
 
