@@ -32,6 +32,7 @@ on:
       # either file has to re-run the build or that step verifies nothing.
       - 'package.json'
       - 'package-lock.json'
+      - '.releaserc.js'
       - '.nvmrc'
       - '.github/scripts/**'
       - '.github/workflows/build.yml'
@@ -114,11 +115,11 @@ jobs:
 
       # The release toolchain is an npm tree, and the lockfile is its contract: `npm ci` fails
       # when package.json and package-lock.json disagree, and when a bump lands outside a peer
-      # dependency's range. Nothing else in this workflow installed it, so an npm Dependabot PR
-      # carried a green Build that had never seen the npm tree. Measured 2026-12-04: PR #70
-      # (semantic-release 25 -> 26) passed this job, then `npm ci` on its branch failed with
-      # ERESOLVE -- gradle-semantic-release-plugin accepts only ^24 || ^25 -- which is the first
-      # thing release.yml runs. Mergeable, green, and it would have broken every release.
+      # dependency's range. Installing it here tests the tree release.yml runs; measured
+      # 2026-12-04, a semantic-release 25 -> 26 PR passed without this step but would have failed
+      # `npm ci` at release time because gradle-semantic-release-plugin accepted only ^24 || ^25.
+      # That plugin is gone as of the 26 migration (version stamping moved into
+      # @semantic-release/exec); this step remains the guard against the next peer-range break.
       - name: Install the release toolchain
         run: npm ci --no-audit --no-fund
 
@@ -126,16 +127,19 @@ jobs:
       # headless checks: the upstream-version decision table (against the saved store page),
       # the Constants.kt reader/renderer that writes the "Supported app versions" section into
       # every release's notes, the release-notes preset (app/patch labels, hidden scopes, nested
-      # body details on synthetic commits), and the FINGERPRINTS.md name maps (measured
-      # 2026-12-07: a new version column was twice populated from the wrong map's column,
-      # claiming "unchanged" for classes that were renamed -- the chain check makes that fail CI,
-      # and its first real run caught a third instance, the 1.91.10 version-spoofs cell).
+      # body details on synthetic commits), the release-toolchain contract (semantic-release 26
+      # and the exec hooks that replace gradle-semantic-release-plugin), and the FINGERPRINTS.md
+      # name maps (measured 2026-12-07: a new version column was twice populated from the wrong
+      # map's column, claiming "unchanged" for classes that were renamed -- the chain check makes
+      # that fail CI, and its first real run caught a third instance, the 1.91.10 version-spoofs
+      # cell).
       - name: Test the upstream version checker, release notes, and the name maps
         run: |
           node scripts/tests/UpstreamCheckTest.mjs
           node scripts/tests/SupportedVersionsNotesTest.mjs
           node scripts/tests/FingerprintsNameMapTest.mjs
           node scripts/tests/ReleaseNotesTest.mjs
+          node scripts/tests/ReleaseToolingTest.mjs
 
       # The half of the audit that needs no stock APK: every extension member a patch template names
       # must exist in the bundle's extension dex. The rest of scripts/audit-patched-apk.ps1 needs the
