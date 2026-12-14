@@ -1,8 +1,8 @@
 /**
  * semantic-release config (JS because the release-notes preset is a wrapper module:
- * .github/scripts/changelog-preset.mjs hides housekeeping types and renders commit
- * bodies into the notes -- the notes are read in Morphe Desktop's "Patch notes" viewer,
- * not only on GitHub; see the wrapper's header for the design).
+ * .github/scripts/changelog-preset.mjs labels entries by app/patch, hides housekeeping and
+ * internal scopes, and renders a concise body detail -- the notes are read in Morphe
+ * Desktop's "Patch notes" viewer, not only on GitHub; see the wrapper's header for the design).
  *
  * The release-trigger rules and every other plugin block are byte-equal to the JSON
  * .releaserc this file replaced.

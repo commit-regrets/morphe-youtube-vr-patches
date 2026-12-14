@@ -5,6 +5,18 @@ version: 2
 # update PR was ever opened. The default branch is `main`, and version updates
 # go to `develop` -- that is where work happens, and `main` takes changes only
 # through the develop -> main pull request.
+#
+# Red "Dependabot Updates" runs for npm (`tar`, `glob`, `minimatch`, ...) are expected and
+# cannot be fixed from here. Those packages occur only inside the npm CLI, which
+# @semantic-release/npm bundles into its own tarball: no version, range or override in
+# package.json reaches them (measured 2026-12-04, five override shapes). The bundled tar
+# is 7.5.22: some of that job's advisories are fixed in 7.5.24 and the rest need 8.x, and
+# the bundle can take neither -- the same reason the bundled glob and minimatch stay put.
+# Every security job for one of them ends
+# in "Dependabot encountered an error performing the update". An `ignore` entry does not
+# help: security updates only honour an entry with no `target-branch`, and the one tried
+# that day logged "All updates for tar were ignored" and then failed the run all the same.
+# That plugin is not in .releaserc.js, so none of the vulnerable code runs here.
 updates:
   - package-ecosystem: github-actions
     labels: []
@@ -23,27 +35,6 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
-
-  # Security updates only honour an entry that names no `target-branch`, so the entry above
-  # is invisible to them. This one exists for the two dependencies that can never be updated
-  # from here: `tar` and `glob` occur only inside the npm CLI, which @semantic-release/npm
-  # bundles into its own tarball, so no version, range or override in package.json reaches
-  # them (measured 2026-12-04: five override shapes, including an unscoped one, all left them
-  # untouched). A batch of tar advisories on 2026-12-02 therefore ended every Dependabot
-  # security job in "Dependabot encountered an error performing the update" (glob did the
-  # same on 2026-12-01), with nothing this repository can do about it. The plugin that ships
-  # that CLI is not in .releaserc.js, so none of it ever runs here.
-  #
-  # The limit of 0 is what keeps this from doubling the version updates: the entry above
-  # still owns those, against develop.
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: daily
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "tar"
-      - dependency-name: "glob"
 
   - package-ecosystem: gradle
     labels: []

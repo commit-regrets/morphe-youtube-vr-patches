@@ -1,6 +1,6 @@
 # AGENTS.md — how to work on this repo
 
-A Morphe/ReVanced patch bundle for **YouTube VR 1.92.11 and 1.91.10** on Quest 3 (`eureka`, Snapdragon XR2 Gen 2),
+A Morphe/ReVanced patch bundle for **YouTube VR 1.93.10 and 1.92.11** on Quest 3 (`eureka`, Snapdragon XR2 Gen 2),
 plus a Java extension injected into the app. Read this before touching anything; the traps in
 "Measured traps" have each cost a full build-install-device cycle.
 
@@ -25,6 +25,7 @@ confusing place:
 | tool | why it matters | where it is looked for |
 |---|---|---|
 | JDK 21 | Gradle, and `javac` for the extension | `JAVA_HOME` |
+| Node.js 26.15.0 (LTS) | `npm ci`, semantic-release, and the Node test suites | `.nvmrc` |
 | `android.jar` | the patch build compiles against it | `-PandroidJar`, `$ANDROID_JAR`, else `~/tools/android/android.jar` |
 | `r8.jar` | dexes the extension into the `.mpp` | `-Pr8Jar`, `$R8_JAR`, else `~/tools/r8/r8.jar` |
 | Morphe Desktop jar | applies the bundle to the APK | see the pipeline below |
@@ -37,7 +38,6 @@ confusing place:
 
 ```powershell
 $env:JAVA_HOME="C:\Users\<your-user>\tools\jdk21"
-$env:GITHUB_ACTOR=(gh api user -q .login); $env:GITHUB_TOKEN=(gh auth token)   # for dependency fetch
 .\gradlew.bat buildAndroid --no-daemon --console=plain
 pwsh -NoProfile -File scripts\patch-and-install.ps1 -Apk apk\com.google.android.apps.youtube.vr.oculus.apk `
     -PackageName app.morphe.android.youtube -AppName "YouTube VR (patched)"
@@ -358,13 +358,19 @@ gate before merging, and it shows on the pull request because the PR's head comm
 `generateNotes` plugin `.github/scripts/supported-versions-notes.mjs` reads the `AppTarget`s out of
 `Constants.kt` (via the shared reader `scripts/supported-versions.mjs`, which
 `scripts/check-upstream-version.mjs` also imports -- one JS parser, mirrored by
-`SupportedVersionsPolicyTest`) and renders "This release patches **YouTube VR 1.92.11** and
-**1.91.10** (Meta Quest)…". Because semantic-release concatenates `generateNotes` output, the
+`SupportedVersionsPolicyTest`) and renders "This release patches **YouTube VR 1.93.10** and
+**1.92.11** (Meta Quest)…". Because semantic-release concatenates `generateNotes` output, the
 section lands in the GitHub release body, `CHANGELOG.md`, the release commit message, and
 `patches-bundle.json`'s description -- which is what Morphe Desktop's "Patch notes" viewer shows.
 The per-release *change* ("support X added, Y dropped") still comes from the commit bullet; the
 section states the *state*. `release-debug.mjs` renders the section before every release, so a
 broken plugin or a blinded parser fails there instead of mid-release.
+
+**Release notes are written for the app user, not dumped from commits.** The preset labels each
+entry with the app or patch (`**YouTube VR:**`, or `SponsorBlock`, `Video quality`, ... from the
+scope), hides housekeeping types and internal scopes (`ci`, `build`, `deps`, `test`, ...), and
+turns the first meaningful body detail into a nested bullet. Write `fix`/`feat` subjects as
+readable headlines; keep internal work under `fix(ci)`/`chore` so it stays out of the notes.
 
 **Why the release does not use `cycjimmy/semantic-release-action`.** `release.yml` invokes
 `npx semantic-release` from this repository's own `node_modules`, and that is load-bearing. The action
@@ -390,10 +396,12 @@ creates the version tag after publishing, and a failed release aborts the step u
 **Settings the workflows need:** Settings → Actions → General → Workflow permissions → *Allow GitHub
 Actions to create and approve pull requests*. Without it `open_pull_request.yml` fails with a 403.
 
-**The build needs no PAT.** `GITHUB_TOKEN` plus `permissions: packages: read` is enough to read the
-Morphe registry from GitHub Packages. The failures that looked like an auth problem were a YAML error
-(`steps:` sharing a line with an env value), which makes the workflow unparseable and fails the run in
-0s with no log at all -- a zero-second run without a log means a broken workflow file, not a credential.
+**The build needs no credentials.** The Morphe Gradle plugin is published on the Gradle Plugin
+Portal and the patcher on Maven Central (smali comes from JitPack), so `GITHUB_TOKEN` and
+`permissions: packages: read` are no longer part of the build. The failures that looked like an auth
+problem were a YAML error (`steps:` sharing a line with an env value), which makes the workflow
+unparseable and fails the run in 0s with no log at all -- a zero-second run without a log means a
+broken workflow file, not a credential.
 
 **Actions are pinned to major version tags**, not exact patch tags: `actions/checkout@v7`,
 `actions/setup-java@v6`, `actions/upload-artifact@v7`. That is deliberate -- the monthly Dependabot

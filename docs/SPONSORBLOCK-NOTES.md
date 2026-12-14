@@ -1226,17 +1226,49 @@ playback, and each is something a user is likely to notice or to file as a bug:
   offers its button for 3.8 s when the playhead enters one of its segments; a video whose only segments
   are `preview`/`hook`/`filler` still looks like SponsorBlock is broken until that category is switched
   on in Patch settings (see Addendum 19: those three are `ignore` by upstream's own default map);
-- **a seek can hit a 403 storm that only an app restart cures** (observed once, 2026-11-22, on the
-  1.92.11 build): the viewer tapped Skip, the seek's media request came back `403`
-  (`ExoPlayerImplInternal: Playback error ... Caused by: axz: Response code: 403`), and the player
-  re-prepared the video every ~150 ms -- each prepare re-running the spoof augment, which re-assigned
-  the *cached* spoofed streamingData and cleared/re-offered the Skip card, so the card flickered
-  shown/hidden and the video never left the buffering spinner. `SpoofStreams`' cache never re-fetches
-  mid-process, so no retry inside the process can mint fresh URLs; restarting the app process (a
-  reinstall did it here) wiped the cache, the next `/player` fetch succeeded, and the same skip
-  confirmed immediately. One occurrence, so the cause is not pinned: cached URLs gone stale
-  server-side and a transient googlevideo refusal are both consistent with these logs, and both are
-  cured by the fresh fetch a restart forces. The fetch-failure machinery (immediate retry, cooldown,
-  fail-open) covers the `/player` fetch being refused; it does not cover a URL going bad *after* it
-  was cached. If it recurs, the `-Diagnostics` build's media-request log (`media #N ... c= ... ump=`)
-  is the tool that tells the stale-URL case from the refused-shape case.
+- **a seek can hit a 403 storm -- root cause found, fixed 2026-12-14.** First observed 2026-11-22 on
+  the 1.92.11 build (then thought transient, cured by a restart); reproduced at will on 2026-12-14 on
+  1.93.10 with a fresh process, and diagnosed with the `-Diagnostics` media-request log: the seek's
+  POSTs *are* normalised to GET correctly, but every plain GET after the seek's range jump -- on our
+  own `c=VISIONOS` URLs, fetched minutes earlier -- comes back `403` (`Response code: 403`,
+  `bestVideoFormat=0`), and the player re-prepares in a ~0.5 s loop, each prepare re-assigning the
+  *cached* spoofed streamingData. Root cause: **googlevideo refuses re-requests of a URL it has
+  already served** -- the URLs are effectively single-session (first read accepted, later range
+  request refused). The fix is a per-playback-period fetch policy in `SpoofStreams.augment`: a
+  cached set is only re-assigned within the period that first read it; a new period -- a seek (the
+  wrapper-seek hook empties the cache first, so the seek's own request is itself a first read and
+  measured `0` 403s; SponsorBlock's skip bridge calls the backend seek directly, so
+  `YtvrSponsorBlockHost.seekTo` drops the cache before invoking the bridge), an ad response (`m`
+  non-empty), the content period that follows an ad period,
+  or a set older than 150 s -- fetches fresh. Each such period's first read is then accepted; the
+  seek case measured zero refusals on the device (2026-12-14: seek -> hook line, 0 x 403). One
+  residual edge, stated so the docs do not overpromise: a prepare that is NONE of those -- e.g. an
+  error retry with no seek or ad transition -- still reuses the cached set and can 403-loop until
+  the 150 s cap expires (bounded, but a real wait). There is deliberately no minimum interval on
+  refetches: under the single-use-URL model a demanded refetch is mandatory, and delaying it would
+  mean reusing a possibly-used set. Cost: one unauthenticated `/player` request per playback
+  period (a seek, an ad break, a video change) -- roughly one per 1-3 minutes of normal viewing,
+  and one per seek while scrubbing. `SpoofStreamsUrlCacheTest` holds the policy as a decision
+  table (the demand branches and the age boundary). The pre-fix state is preserved below; its
+  "stale URL vs refused shape" uncertainty is resolved in favour of the refused re-request.
+  Device check 2026-12-14 (P2JjlayovG8): SponsorBlock's auto-skip fired at 40.781 s and the seek
+  was confirmed at 125.341 s; that launch's spoof fetch was refused (`/player` returned no
+  streamingData), so playback fell back to native, the cache was empty and the skip-path
+  invalidation log could not be observed. The skip-path invalidation still needs one launch with
+  the spoof accepted.
+  <!-- pre-fix analysis, kept for the record: a seek can hit a 403 storm that only an app restart
+  cures (observed once, 2026-11-22, on the 1.92.11 build): the viewer tapped Skip, the seek's media
+  request came back `403` (`ExoPlayerImplInternal: Playback error ... Caused by: axz: Response code:
+  403`), and the player re-prepared the video every ~150 ms -- each prepare re-running the spoof
+  augment, which re-assigned the *cached* spoofed streamingData and cleared/re-offered the Skip card,
+  so the card flickered shown/hidden and the video never left the buffering spinner. The fetch-failure
+  machinery (immediate retry, cooldown, fail-open) covers the `/player` fetch being refused; it does
+  not cover a URL going bad *after* it was cached. If it recurs, the `-Diagnostics` build's
+  media-request log (`media #N ... c= ... ump=`) is the tool that tells the stale-URL case from the
+  refused-shape case. -->
+- **a seek can also land inside an ad break, and that used to loop separately.** The playback
+  director answers a seek by preparing the ad response (`m` carries the break markers); under the
+  old cache-forever policy every retry re-assigned the same used URLs into that new period and the
+  403s ran on. The per-period policy gives the ad period its own fresh fetch (and the content
+  period after it another), so the loop is gone; if a fetch ever fails there, `fallBackToNative`
+  puts the ad on the app's own stream shape, where it plays.
