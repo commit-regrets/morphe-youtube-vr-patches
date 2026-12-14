@@ -389,6 +389,19 @@ the top level and the v10 preset imports *that*; and the action's `new_release_p
 reproduced in shell as a tag pointing at HEAD, so do not replace that with log parsing -- semantic-release
 creates the version tag after publishing, and a failed release aborts the step under `set -e`.
 
+**Gradle version stamping lives in `.releaserc.js`.** The `@semantic-release/exec` prepare hook
+rewrites `version` in `gradle.properties` and greps it back before `generatePatchesList`; its
+publish hook runs `./gradlew publish -q`. The old `gradle-semantic-release-plugin` is not used:
+1.10.3 peers only `semantic-release ^24 || ^25` and cannot install in the 26 tree. Do not
+reintroduce a plugin that pins older semantic-release lines; Build's `npm ci` step rejects the
+peer mismatch and `ReleaseToolingTest` pins the config.
+
+**Backmerge uses `@kilianpaquier/semantic-release-backmerge`.** The Cleyrop 6.2.0 fork imports
+`semantic-release/lib/get-git-auth-url.js`, an internal path that semantic-release 26 no longer
+ships, even though its declared peer range claims `>=24`. The Kilian Paquier plugin (1.9.4) is
+the maintained replacement; its config uses `targets: [{ from: 'main', to: 'develop' }]` and
+`platform: 'github'`.
+
 **Release commits.** The workflow commits its version bump (`CHANGELOG.md`, `gradle.properties`,
 `patches-bundle.json`, `patches-list.json`, `README.md`) and back-merges into `develop`, so **always
 `git fetch` and rebase before pushing** and never edit those generated files by hand.
