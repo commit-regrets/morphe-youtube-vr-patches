@@ -860,11 +860,13 @@ val extensionPatch = bytecodePatch(
         // plus the class's loadVideo literal, both measured unique). googlevideo refuses
         // re-requests of a URL it has already served (measured 2026-12-14: every plain GET after
         // a seek's range jump returned 403, and the player's retry loop re-prepares against the
-        // cached data forever), so the seek drops the cached stream URLs: the seek's own request
-        // still goes out on the old URL and is refused once, and the first retry prepare then
-        // re-fetches fresh URLs, whose range request is accepted -- a one-cycle hiccup instead of
-        // an endless-buffering storm. `SpoofStreams`' 150 s age cap remains as the backstop for
-        // prepares that are not preceded by a seek (a format switch, a segment boundary).
+        // cached data forever), so the seek drops the cached stream URLs BEFORE the seek's own
+        // prepare runs: that prepare re-fetches, and the seek's request is itself a first read --
+        // measured on this flow: hook fires, prepare fetches, zero 403s. Should a seek ever
+        // re-request without re-preparing first, the one refusal still lands on an empty cache
+        // and the retry recovers in a single cycle; that is the fallback, not the designed
+        // sequence. `SpoofStreams`' 150 s age cap remains as the backstop for prepares that are
+        // not preceded by a seek (a format switch, a segment boundary).
         spoofSeekFingerprint.method.addInstructions(
             0,
             "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",

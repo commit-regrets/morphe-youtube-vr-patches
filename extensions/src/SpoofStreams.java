@@ -9,8 +9,8 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -93,10 +93,10 @@ public final class SpoofStreams {
     };
 
     /** video id -> spoofed StreamingData instance, so each video is fetched once. */
-    private static final Map<String, Object> CACHE = new HashMap<String, Object>();
+    private static final Map<String, Object> CACHE = new ConcurrentHashMap<String, Object>();
 
     /** video id -> when the cached entry was fetched ({@link #CACHE} values' clocks). */
-    private static final Map<String, Long> CACHE_AT = new HashMap<String, Long>();
+    private static final Map<String, Long> CACHE_AT = new ConcurrentHashMap<String, Long>();
 
     /**
      * Whether the previous prepare carried an ad response ({@code m} non-empty). The period after
@@ -417,17 +417,23 @@ public final class SpoofStreams {
 
     /**
      * The seek hook, injected at instruction 0 of the player wrapper's seek method -- the funnel
-     * every seek passes through, however it was started. Drops the cached stream URLs so the
-     * player's first retry prepare re-fetches them: googlevideo refuses a range jump on a URL it
-     * has already served (measured 2026-12-14, see {@link #MAX_URL_AGE_MS}), so without this the
-     * seek's request 403s and the retry loop keeps re-assigning the cached set -- endless
-     * buffering. With it, the seek's own request is refused once, the retry prepare finds an empty
-     * cache, the fresh fetch succeeds, and playback resumes in one cycle.
+     * every seek passes through, however it was started. Drops the cached stream URLs BEFORE the
+     * seek's own prepare runs, so that prepare re-fetches and the seek's media request is itself a
+     * first read: googlevideo refuses a range jump on a URL it has already served (measured
+     * 2026-12-14, see {@link #MAX_URL_AGE_MS}), and with the cache kept the seek looped 403s
+     * forever. Measured on this exact flow (2026-12-14): hook fires, prepare fetches, seek request
+     * accepted, zero 403s. If a seek path ever re-requests without re-preparing first, that one
+     * request is still refused on the old URL -- the retry prepare then finds the cache already
+     * empty, fetches, and playback resumes in one cycle; that one-cycle path is the fallback, not
+     * the designed sequence.
      *
      * <p>Takes no argument and clears the whole cache on purpose: the seek method's parameters are
      * a position and a seek source -- no video id -- and the cache holds at most a couple of
      * videos, each of which re-fetches on its own next prepare. A no-arg static also keeps the
-     * injected instruction register-free, which is safe at instruction 0 of any method.
+     * injected instruction register-free, which is safe at instruction 0 of any method. The maps
+     * are concurrent: this runs on the main thread while prepares run on pool threads, and a clear
+     * racing a prepare's read costs that prepare one refused request -- the same one-cycle
+     * fallback.
      */
     public static void onSeekTriggered() {
         try {
@@ -596,12 +602,19 @@ public final class SpoofStreams {
                             || streamingData == null;
             lastResponseWasAd = adResponse;
             if (refetch && streamingData != null) {
+                String reason;
+                if (adResponse) {
+                    reason = "this prepare is an ad period";
+                } else if (lastResponseWasAd) {
+                    reason = "this prepare follows an ad period";
+                } else {
+                    reason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
+                }
                 log(
                         "augment: dropping the cached URLs for "
                                 + videoId
-                                + (adResponse
-                                        ? " -- this prepare is an ad period"
-                                        : " -- this prepare follows an ad period")
+                                + " -- "
+                                + reason
                                 + " (a new playback period must first-read fresh URLs; a used URL"
                                 + " is refused, measured 2026-12-14)");
                 CACHE.remove(videoId);
