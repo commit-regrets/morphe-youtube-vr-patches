@@ -109,6 +109,60 @@ function normalizeHook(hook) {
 }
 
 /** Parse every per-version name map: a table headed `| <ver> | <ver> | hook |`. */
+/**
+ * Chain-continuity: every token of a left cell must be a name the SAME hook carried in an earlier
+ * map (its left or its right cell). This catches a token that never existed for that hook -- a
+ * typo, or a name pasted from a neighbouring row. Known blind spot, stated plainly: a token that
+ * WAS real but is mis-placed in the chain passes -- e.g. a `Lofe;`/`Loez;` cell whose `Lofe;` is
+ * the genuine 1.90.05 name two eras back would pass this check while still being the wrong
+ * history for the supported range. The maps list only CHANGED classes, so a hook with no earlier
+ * row (untracked in that era) is skipped rather than failed.
+ */
+export function chainTokenFindings(maps) {
+  const findings = [];
+  for (let i = 1; i < maps.length; i++) {
+    const later = maps[i];
+    const earlier = [];
+    for (let j = 0; j < i; j++) {
+      const byHook = new Map(maps[j].rows.map((row) => [row.normalizedHook, row]));
+      earlier.push(byHook);
+    }
+    for (const row of later.rows) {
+      const tokens = row.left
+        .split('/')
+        .map((token) => bareClass(token))
+        .filter((token) => token !== null);
+      if (tokens.length <= 1) {
+        continue;
+      }
+      // The hook is tracked only if some earlier map has a row for it.
+      const tracked = earlier.some((byHook) => byHook.has(row.normalizedHook));
+      if (!tracked) {
+        continue;
+      }
+      for (const token of tokens) {
+        const known = earlier.some((byHook) => {
+          const earlierRow = byHook.get(row.normalizedHook);
+          if (!earlierRow) {
+            return false;
+          }
+          const left = bareClass(earlierRow.left);
+          const right = bareClass(earlierRow.right);
+          return token === left || token === right;
+        });
+        if (!known) {
+          findings.push(
+            `${later.version} map, hook "${row.normalizedHook}": left-column token \`${token}\` ` +
+              `was never a class this hook carried in an earlier map -- a stale or fabricated ` +
+              `historical name in the chain`
+          );
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 export function parseNameMaps(markdown) {
   const maps = [];
   const lines = markdown.split('\n');
@@ -174,31 +228,46 @@ export function chainedConsistencyFindings(maps) {
   return findings;
 }
 
-/** Roles invariant: the newest version's app-side role classes must be in that map's right column. */
+/**
+ * Roles invariant, for every version that has BOTH a roles file and a map position: the newest
+ * version's classes must be in its map's right column, and an older version's classes -- one that
+ * a later map starts from -- must be in that later map's left column. Scoped to versions with a
+ * map because the maps list only CHANGED classes: the oldest map's previousVersion has no map of
+ * its own, and an unchanged hook correctly has no row anywhere.
+ */
 export function rolesAgreementFindings(maps, rolesByVersion) {
   const findings = [];
+  const columnFor = new Map();
   const newest = maps[maps.length - 1];
-  const roles = rolesByVersion[newest.version];
-  if (!roles) {
-    return findings;
-  }
-  const rightColumn = new Set();
-  for (const row of newest.rows) {
-    const cls = bareClass(row.right);
-    if (cls !== null) {
-      rightColumn.add(cls);
+  columnFor.set(newest.version, { cells: 'right', label: `the ${newest.version} name map's right column`, map: newest });
+  for (const map of maps) {
+    if (map.version !== newest.version) {
+      columnFor.set(map.previousVersion, { cells: 'left', label: `the ${map.version} name map's left column`, map });
     }
   }
-  for (const site of roles) {
-    const cls = site.split('#')[0];
-    if (NON_APP_SITE_PREFIXES.some((prefix) => cls.startsWith(prefix))) {
+  for (const [version, roles] of Object.entries(rolesByVersion)) {
+    const position = columnFor.get(version);
+    if (!position) {
       continue;
     }
-    if (!rightColumn.has(cls)) {
-      findings.push(
-        `${newest.version} roles file hooks \`${cls}\` but the ${newest.version} name map's ` +
-          `right column does not name it -- a renamed hooked class is missing from the map`
-      );
+    const classes = new Set();
+    for (const row of position.map.rows) {
+      const cell = position.cells === 'right' ? bareClass(row.right) : previousClass(row);
+      if (cell !== null) {
+        classes.add(cell);
+      }
+    }
+    for (const site of roles) {
+      const cls = site.split('#')[0];
+      if (NON_APP_SITE_PREFIXES.some((prefix) => cls.startsWith(prefix))) {
+        continue;
+      }
+      if (!classes.has(cls)) {
+        findings.push(
+          `${version} roles file hooks \`${cls}\` but ${position.label} does not name it -- ` +
+            `a renamed hooked class is missing from the map`
+        );
+      }
     }
   }
   return findings;
@@ -281,6 +350,14 @@ check(
 );
 
 const chainFindings = chainedConsistencyFindings(maps);
+const tokenFindings = chainTokenFindings(maps);
+for (const finding of tokenFindings) {
+  console.log('  FAIL ' + finding);
+}
+if (tokenFindings.length > 0) {
+  failures += tokenFindings.length;
+}
+check('every left-column chain token was an earlier right-column class', tokenFindings.length === 0);
 for (const finding of chainFindings) {
   console.log('  FAIL ' + finding);
 }

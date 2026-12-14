@@ -1238,13 +1238,17 @@ playback, and each is something a user is likely to notice or to file as a bug:
   cached set is only re-assigned within the period that first read it; a new period -- a seek (the
   wrapper-seek hook empties the cache first, so the seek's own request is itself a first read and
   measured `0` 403s), an ad response (`m` non-empty), the content period that follows an ad period,
-  or a set older than 150 s -- fetches fresh. Each period's first read is then accepted; the endless
-  storm became a one-cycle hiccup and the seek case measured zero refusals. Cost: one unauthenticated
-  `/player` request per playback period (a seek, an ad break, a video change) -- roughly one per
-  1-3 minutes of active watching. `SpoofStreamsUrlCacheTest` holds the age backstop's boundary; the
-  per-period policy is verified on the device (2026-12-14: seek -> hook line, 0 x 403). The pre-fix
-  state is preserved below; its "stale URL vs refused shape" uncertainty is resolved in favour of
-  the refused re-request.
+  or a set older than 150 s -- fetches fresh. Each such period's first read is then accepted; the
+  seek case measured zero refusals on the device (2026-12-14: seek -> hook line, 0 x 403). Two
+  residual edges, stated so the docs do not overpromise: a prepare that is NONE of those -- e.g. an
+  error retry with no seek or ad transition -- still reuses the cached set and can 403-loop until
+  the 150 s cap expires (bounded, but a real wait); and a demanded refetch within 3 s of the last
+  fetch is debounced (a request-volume guard against rapid scrubbing), which delays that recovery
+  by at most the window. Cost: one unauthenticated `/player` request per playback period (a seek,
+  an ad break, a video change) -- roughly one per 1-3 minutes of active watching.
+  `SpoofStreamsUrlCacheTest` holds the policy as a decision table (the demand branches, the age
+  boundary, the debounce window). The pre-fix state is preserved below; its "stale URL vs refused
+  shape" uncertainty is resolved in favour of the refused re-request.
   <!-- pre-fix analysis, kept for the record: a seek can hit a 403 storm that only an app restart
   cures (observed once, 2026-11-22, on the 1.92.11 build): the viewer tapped Skip, the seek's media
   request came back `403` (`ExoPlayerImplInternal: Playback error ... Caused by: axz: Response code:

@@ -92,11 +92,35 @@ public final class SpoofStreams {
         },
     };
 
-    /** video id -> spoofed StreamingData instance, so each video is fetched once. */
-    private static final Map<String, Object> CACHE = new ConcurrentHashMap<String, Object>();
+    /**
+     * video id -> the spoofed StreamingData instance and its fetch time, as one immutable entry so
+     * the data and its clock cannot be read inconsistently (the seek hook clears this map on the
+     * main thread while prepares read it on pool threads; two parallel maps could be cleared
+     * between the data read and the clock read, leaving a prepare with used data and no timestamp
+     * -- which the policy would then treat as fresh).
+     */
+    private static final Map<String, CacheEntry> CACHE =
+            new ConcurrentHashMap<String, CacheEntry>();
 
-    /** video id -> when the cached entry was fetched ({@link #CACHE} values' clocks). */
-    private static final Map<String, Long> CACHE_AT = new ConcurrentHashMap<String, Long>();
+    /** One cached fetch: the injected streaming data and when it was fetched. Immutable. */
+    static final class CacheEntry {
+        final Object data;
+        final long cachedAt;
+
+        CacheEntry(Object data, long cachedAt) {
+            this.data = data;
+            this.cachedAt = cachedAt;
+        }
+    }
+
+    /**
+     * A refetch no more than this soon after the last one is suppressed: rapid scrubbing or a burst
+     * of skips would otherwise fire an unauthenticated `/player` request per event. A suppressed
+     * demand keeps the current entry for at most {@link #MIN_REFETCH_INTERVAL_MS}, after which the
+     * next prepare refetches -- the bound is request volume, not correctness.
+     */
+    // Package-private so the JVM tests can hold the window against the constant.
+    static final long MIN_REFETCH_INTERVAL_MS = 3_000L;
 
     /**
      * Whether the previous prepare carried an ad response ({@code m} non-empty). The period after
@@ -138,8 +162,29 @@ public final class SpoofStreams {
      * good. Measured behaviour, not a guess: googlevideo accepts the seek-range request on a fresh
      * set and refuses it on a used one.
      */
-    static boolean urlCacheExpired(long now, Long cachedAt) {
-        return cachedAt != null && now - cachedAt > MAX_URL_AGE_MS;
+    static boolean urlCacheExpired(long now, CacheEntry entry) {
+        return entry != null && now - entry.cachedAt > MAX_URL_AGE_MS;
+    }
+
+    /**
+     * The refetch decision, pure so the JVM tests can hold it as a table: a new playback period
+     * demands fresh URLs -- this prepare is an ad response, it follows an ad period (the ad
+     * consumed the previous set's first read), the cached set has no entry yet, or the entry is
+     * past the age cap. Everything else re-assigns the cache.
+     */
+    static boolean refetchNeeded(
+            boolean adResponse, boolean previousWasAd, CacheEntry entry, long now) {
+        return adResponse || previousWasAd || entry == null || urlCacheExpired(now, entry);
+    }
+
+    /**
+     * The debounce half of the policy, also pure: a demanded refetch no more than {@link
+     * #MIN_REFETCH_INTERVAL_MS} after the last fetch is suppressed -- the current entry was fetched
+     * moments ago and rapid scrubbing would turn into one unauthenticated request per scrub. The
+     * suppression is bounded by the interval; the next prepare after it refetches.
+     */
+    static boolean fetchDebounced(CacheEntry entry, long now) {
+        return entry != null && now - entry.cachedAt < MIN_REFETCH_INTERVAL_MS;
     }
 
     private static volatile String visitorId;
@@ -443,7 +488,6 @@ public final class SpoofStreams {
                 return;
             }
             CACHE.clear();
-            CACHE_AT.clear();
             log(
                     "seek: dropped the cached stream URLs -- googlevideo refuses re-requests of a"
                             + " used URL, so the next prepare refetches");
@@ -583,8 +627,7 @@ public final class SpoofStreams {
                 return;
             }
 
-            Object streamingData = CACHE.get(videoId);
-            Long cachedAt = CACHE_AT.get(videoId);
+            CacheEntry entry = CACHE.get(videoId);
             // Whether THIS prepare is a new playback period that must first-read fresh URLs: an
             // ad response (field m carries the ad-break markers -- its period plays "the pre-roll"
             // through our injected content URLs), the content period that follows an ad period
@@ -593,26 +636,38 @@ public final class SpoofStreams {
             // re-assigning a cached set into a new period loops 403s forever -- measured
             // 2026-12-14: a seek into an ad break prepared the ad response, and the storm ran on
             // the cached set until the app gave up. Seeks are covered too: the wrapper-seek hook
-            // ({@link #onSeekTriggered}) empties the cache before the seek's own prepare runs.
+            // ({@link #onSeekTriggered}) empties the cache before the seek's own prepare runs,
+            // and SponsorBlock's skip path drops it in YtvrSponsorBlockHost.seekTo (the skip
+            // seeks through the backend interface directly, so the wrapper hook never sees it).
             Object adMarker = field(playerResponse, "m");
             boolean adResponse =
                     adMarker instanceof java.util.List && !((java.util.List<?>) adMarker).isEmpty();
-            boolean refetch =
-                    adResponse
-                            || lastResponseWasAd
-                            || urlCacheExpired(System.currentTimeMillis(), cachedAt)
-                            || streamingData == null;
+            long now = System.currentTimeMillis();
+            boolean refetch = refetchNeeded(adResponse, lastResponseWasAd, entry, now);
             // The reason is selected BEFORE the flag is overwritten: the "follows an ad period"
             // branch reads the PREVIOUS prepare's state, which is the whole point of the label.
             String dropReason = null;
-            if (refetch && streamingData != null) {
-                if (adResponse) {
-                    dropReason = "this prepare is an ad period";
-                } else if (lastResponseWasAd) {
-                    dropReason = "this prepare follows an ad period";
-                } else {
-                    dropReason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
-                }
+            if (adResponse) {
+                dropReason = "this prepare is an ad period";
+            } else if (lastResponseWasAd) {
+                dropReason = "this prepare follows an ad period";
+            } else if (urlCacheExpired(now, entry)) {
+                dropReason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
+            }
+            // Volume guard: a demanded refetch within MIN_REFETCH_INTERVAL_MS of the last fetch
+            // is suppressed -- rapid scrubbing or a skip burst must not become one unauthenticated
+            // request per event. Bounded by the interval; the next prepare after it refetches.
+            boolean debounced = refetch && fetchDebounced(entry, now);
+            if (debounced) {
+                log(
+                        "augment: a refetch for "
+                                + videoId
+                                + " is demanded but debounced -- the last fetch was "
+                                + (now - entry.cachedAt)
+                                + "ms ago; the next prepare after "
+                                + (MIN_REFETCH_INTERVAL_MS / 1000L)
+                                + "s refetches");
+            } else if (refetch && entry != null) {
                 log(
                         "augment: dropping the cached URLs for "
                                 + videoId
@@ -621,9 +676,9 @@ public final class SpoofStreams {
                                 + " (a new playback period must first-read fresh URLs; a used URL"
                                 + " is refused, measured 2026-12-14)");
                 CACHE.remove(videoId);
-                CACHE_AT.remove(videoId);
-                streamingData = null;
+                entry = null;
             }
+            Object streamingData = entry == null ? null : entry.data;
             lastResponseWasAd = adResponse;
             if (streamingData == null) {
                 if (System.currentTimeMillis() < nextAttemptAt) {
@@ -678,8 +733,7 @@ public final class SpoofStreams {
                                 + " ("
                                 + message.length
                                 + " bytes)");
-                CACHE.put(videoId, parsed);
-                CACHE_AT.put(videoId, System.currentTimeMillis());
+                CACHE.put(videoId, new CacheEntry(parsed, System.currentTimeMillis()));
                 streamingData = parsed;
                 // Working: a wall that lifts is picked up on the first video after it does.
                 nextAttemptAt = 0L;

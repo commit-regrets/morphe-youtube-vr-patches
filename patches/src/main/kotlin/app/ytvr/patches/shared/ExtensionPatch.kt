@@ -90,12 +90,12 @@ private val spoofSeekFingerprint = Fingerprint(
     custom = { method, classDef ->
         method.parameterTypes.size == 2 &&
             method.parameterTypes[0].toString() == "J" &&
-            classDef?.holdsStringLiteral(
+            classDef.holdsStringLiteral(
                 // The whole loadVideo literal, not a prefix: holdsStringLiteral compares exact
                 // equality, and the prefix form measures 0 (FINGERPRINTS.md, measured).
                 "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
                     "videoId=%s volume=%s pauseOnLastFrame=%b)",
-            ) == true
+            )
     },
 )
 

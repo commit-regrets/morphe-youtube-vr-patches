@@ -139,7 +139,7 @@ So after any fingerprint change, verify *which* method was modified:
    verified with `VerifyPatched` against the same harness discipline: role-for-role identical
    to the 1.91.10 set, each hook at instruction 0 of the intended method, the two injected
    early returns and the three generated bridges read back correct, and the full audit clean
-   against the generated `tools/dexaudit/roles/1.92.11.json` (28 sites, same count as
+   against the generated `tools/dexaudit/roles/1.92.11.json` (29 sites since the seek hook; same set as
    1.91.10). The 1.92.11 name map, where it differs from 1.91.10:
 
    | 1.91.10 | 1.92.11 | hook |
@@ -188,8 +188,8 @@ So after any fingerprint change, verify *which* method was modified:
    At 1.93.10 (re-derived 2026-12-07) the bundle changes **32** classes with default options
    (33 with diagnostics — the 33rd is `Lonh;`, the diagnostics-gated innertube route log),
    verified with `VerifyPatched`: role-for-role identical to the 1.92.11 set, the full audit
-   clean against the generated `tools/dexaudit/roles/1.93.10.json` (28 sites, same count as
-   1.92.11), and the bare `check-apk` gate green for all three supported APKs. Three anchors
+   clean against the generated `tools/dexaudit/roles/1.93.10.json` (29 sites since the seek hook;
+   same set as 1.92.11), and the bare `check-apk` gate green for both supported APKs. Three anchors
    broke, and one of them is structural:
 
    - **The ad-slot accessors renamed a fourth time AND moved house**: `Llvb;->f(Lzmk;)Lvon;` /
@@ -241,7 +241,7 @@ So after any fingerprint change, verify *which* method was modified:
    | `Lmye;`/`Lmvj;` | `Lmkt;` | PlayerBytes slot detector |
    | `Lmyj;`/`Lmvo;` | `Lmkx;` | ad-break renderer |
    | `Lntd;`/`Lnqk;` | `Lngf;` | QUIC engine gate |
-   | `Lofe;`/`Loez;` | `Lnva;` | version spoofs |
+   | `Lohk;`/`Loez;` | `Lnva;` | version spoofs |
    | `Lovo;`/`Lotp;` | `Lojy;` | streaming-data ctor (`<init>(Lzmk;)`) |
    | `Loys;`/`Lowv;` | `Lonh;` | innertube URI builder (`l()`, diagnostics-gated) |
    | `Lpwp;`/`Lpuu;` | `Lplr;` | media-data-source ctor (the `"ump"` literal) |
