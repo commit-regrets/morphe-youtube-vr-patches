@@ -6,17 +6,19 @@ version: 2
 # go to `develop` -- that is where work happens, and `main` takes changes only
 # through the develop -> main pull request.
 #
-# Red "Dependabot Updates" runs for npm (`tar`, `glob`, `minimatch`, ...) are expected and
-# cannot be fixed from here. Those packages occur only inside the npm CLI, which
-# @semantic-release/npm bundles into its own tarball: no version, range or override in
-# package.json reaches them (measured 2026-12-04, five override shapes). The bundled tar
-# is 7.5.22: some of that job's advisories are fixed in 7.5.24 and the rest need 8.x, and
-# the bundle can take neither -- the same reason the bundled glob and minimatch stay put.
-# Every security job for one of them ends
-# in "Dependabot encountered an error performing the update". An `ignore` entry does not
-# help: security updates only honour an entry with no `target-branch`, and the one tried
-# that day logged "All updates for tar were ignored" and then failed the run all the same.
-# That plugin is not in .releaserc.js, so none of the vulnerable code runs here.
+# The npm ecosystem entry was removed on 2026-12-14: its updater could never go green, and
+# its only output was noise. The vulnerable packages (tar, glob, minimatch) exist only inside
+# the npm CLI's bundledDependencies -- npm ships its whole dependency tree packed into its own
+# tarball, so arborist sees a single leaf and no package.json lever reaches them: version,
+# range, override and ignore were all tried (2026-12-04, five override shapes; re-measured
+# 2026-12-14 with fresh resolutions under npm 10.9.4, 11.21.3 and 12.x -- the lockfile carries
+# no glob/minimatch/tar entries at all, the three live in node_modules/npm/node_modules only).
+# None of the vulnerable code runs here: the only consumer is @semantic-release/npm, which
+# .releaserc.js does not load (publish goes through ./gradlew publish), and nothing of it ships
+# in the bundle. Version bumps for the npm toolchain are deliberate hand migrations anyway
+# (the semantic-release 26 migration), guarded by ReleaseToolingTest. The open Dependabot
+# alerts for those packages are dismissed as not_used for the same reason; restore this entry
+# only if the release toolchain starts loading @semantic-release/npm.
 updates:
   - package-ecosystem: github-actions
     labels: []
@@ -24,17 +26,6 @@ updates:
     target-branch: develop
     schedule:
       interval: monthly
-
-  - package-ecosystem: npm
-    labels: []
-    directory: /
-    target-branch: develop
-    schedule:
-      interval: monthly
-    ignore:
-      # version 10.x and later may not generate release notes correctly
-      # https://github.com/conventional-changelog/conventional-changelog/issues/1495
-      - dependency-name: "conventional-changelog-conventionalcommits"
 
   - package-ecosystem: gradle
     labels: []
