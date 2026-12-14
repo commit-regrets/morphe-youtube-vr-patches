@@ -137,10 +137,10 @@ So after any fingerprint change, verify *which* method was modified:
    At 1.92.11 (re-derived 2026-11-22) the bundle changes **32** classes with default options
    (33 with diagnostics — the 33rd is `Lowv;`, the diagnostics-gated innertube route log),
    verified with `VerifyPatched` against the same harness discipline: role-for-role identical
-   to the 1.91.10 set, each hook at instruction 0 of the intended method, the two injected
-   early returns and the three generated bridges read back correct, and the full audit clean
-   against the generated `tools/dexaudit/roles/1.92.11.json` (29 sites since the seek hook; same set as
-   1.91.10). The 1.92.11 name map, where it differs from 1.91.10:
+   to the 1.91.10 set apart from the seek hook, each hook at instruction 0 of the intended method,
+   the two injected early returns and the three generated bridges read back correct, and the full audit clean
+   against the generated `tools/dexaudit/roles/1.92.11.json` (29 sites: the 28-site 1.91.10 set plus
+   the seek hook). The 1.92.11 name map, where it differs from 1.91.10:
 
    | 1.91.10 | 1.92.11 | hook |
    |---|---|---|

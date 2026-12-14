@@ -11,9 +11,8 @@ import org.junit.jupiter.api.Test
  * at will, diagnosed with the `-Diagnostics` media log -- the seek's requests were correctly
  * normalised GETs and were refused anyway). So every playback period must first-read a fresh set:
  * a seek, an ad response, the content period after an ad, a set past the age cap, or no set at
- * all. `SpoofStreams.refetchNeeded` is that demand; `SpoofStreams.fetchDebounced` suppresses a
- * demanded refetch within `MIN_REFETCH_INTERVAL_MS` of the last fetch, so rapid scrubbing does
- * not become one unauthenticated `/player` request per event.
+ * all. `SpoofStreams.refetchNeeded` is that demand. There is deliberately no debounce: a demanded
+ * refetch is mandatory, and suppressing it would re-assign a possibly-used URL set.
  */
 class SpoofStreamsUrlCacheTest {
 
@@ -74,27 +73,6 @@ class SpoofStreamsUrlCacheTest {
         )
     }
 
-    // ---- fetchDebounced: the volume guard --------------------------------------
-
-    @Test
-    fun `a demanded refetch immediately after a fetch is debounced`() {
-        assertTrue(SpoofStreams.fetchDebounced(entry(0L), now))
-    }
-
-    @Test
-    fun `a demanded refetch past the debounce window is not suppressed`() {
-        assertFalse(
-            SpoofStreams.fetchDebounced(entry(SpoofStreams.MIN_REFETCH_INTERVAL_MS + 1L), now),
-        )
-    }
-
-    @Test
-    fun `an entry with no fetch time is never debounced - the demand must run`() {
-        // Unreachable through augment (entries always carry their fetch time), but the debounce
-        // must fail open: suppressing without a clock would suppress forever.
-        assertFalse(SpoofStreams.fetchDebounced(null, now))
-    }
-
     // ---- the constants ----------------------------------------------------------
 
     @Test
@@ -104,14 +82,6 @@ class SpoofStreamsUrlCacheTest {
         assertTrue(
             SpoofStreams.MAX_URL_AGE_MS in 60_000L..600_000L,
             "MAX_URL_AGE_MS = ${SpoofStreams.MAX_URL_AGE_MS}: outside the 1-10 minute band",
-        )
-    }
-
-    @Test
-    fun `the debounce window is seconds - bursts are damped, not queued`() {
-        assertTrue(
-            SpoofStreams.MIN_REFETCH_INTERVAL_MS in 1_000L..10_000L,
-            "MIN_REFETCH_INTERVAL_MS = ${SpoofStreams.MIN_REFETCH_INTERVAL_MS}: outside the 1-10 second band",
         )
     }
 }
