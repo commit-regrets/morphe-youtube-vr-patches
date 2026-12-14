@@ -170,18 +170,20 @@ which contradict reasonable guesses:
   both VR ad-UI countdown methods by the Extension patch. Today it only counts, so the port must
   expose a queryable boolean: set it on each tick and clear it on a short timeout (the countdown ticks
   about once a second) or on video load.
-- **The phone implementation is readable offline in this workspace**:
-  `apk/mpp-sh/sources/app/morphe/extension/shared/sponsorblock/` (the controller, the API adapters,
+- **The phone implementation is readable offline** after one step: extract the official Morphe
+  bundle and decompile it with jadx. The SponsorBlock sources sit at
+  `sources/app/morphe/extension/shared/sponsorblock/` (the controller, the API adapters,
   `SegmentCategory`, `CategoryBehaviour`, `SponsorSegment`, `SBRequester`, `SBRoutes`) and
-  `apk/mpp-yt/sources/app/morphe/extension/youtube/sponsorblock/` (the YouTube adapter and the UI).
-  Both are gitignored, so they can vanish — re-extract from the official bundle if needed; the route
-  file there matches the v1.46.0 source exactly.
+  `sources/app/morphe/extension/youtube/sponsorblock/` (the YouTube adapter and the UI) in the
+  decompiled tree; the route file there matches the v1.46.0 source exactly. (The decompiled
+  copies that used to sit in this workspace's gitignored `apk/` have been removed.)
 
 ## 3. What this app gives us (measured on 1.88.10)
 
 Every hook below was found by searching the stock dex for the app's own log literal, and each one
-matches **exactly one method** — verified with `apk/scratch/Inspect.java findstring` (§ reproduction
-commands at the end). They are the same class of anchor this repo already uses elsewhere.
+matches **exactly one method** — verified with a `smali-dexlib2` `findstring` harness (§
+reproduction commands at the end). They are the same class of anchor this repo already uses
+elsewhere.
 
 | what it is for | method | anchor (log literal in the dex) | matches |
 |---|---|---|---|
@@ -281,15 +283,18 @@ methods the patch generates on the player wrapper, and the seek's result from th
 ## Appendix: reproduction commands used for §3
 
 ```bash
-# per-hook uniqueness (stock APK, one line per matching method)
-java -cp apk/scratch/out;$(cat apk/scratch/cp.txt) Inspect findstring \
-  apk/com.google.android.apps.youtube.vr.oculus.apk "MedialibPlayer.seekTo(positionMillis=%d)"
+# per-hook uniqueness (stock APK, one line per matching method). The Inspect.java findstring
+# harness was hand-written scratch (~200 lines of smali-dexlib2; see APP-NAME-CARD.md) and is
+# not kept -- rewrite it against the smali-dexlib2 + guava jars in the Gradle cache, then:
+java -cp <classes>;$(cat cp.txt) Inspect findstring \
+  apk/oculus_19310000_alldpi_minSdk26_arm64-v8a_heuristicReleaseKey_1.93.10.apk \
+  "MedialibPlayer.seekTo(positionMillis=%d)"
 # -> Lpwe;->o[J, Lablw;]V      (and likewise for the other literals in the table)
 
-# the player's whole event surface, as the app logs it
-rg -n -o 'z\("[^"]+"' apk/jadx-out/sources/defpackage/pwd.java
+# the player's whole event surface, as the app logs it (jadx the stock APK first)
+rg -n -o 'z\("[^"]+"' <jadx-out>/sources/defpackage/pwd.java
 # the VR player wrapper's operations
-rg -n -o 'MedialibPlayer\.[a-zA-Z]+\([^"]*' apk/jadx-out/sources/defpackage/pwe.java
+rg -n -o 'MedialibPlayer\.[a-zA-Z]+\([^"]*' <jadx-out>/sources/defpackage/pwe.java
 ```
 
 The `Inspect`/`Measure` harness, and what each of their modes is for, is described in
@@ -310,7 +315,7 @@ CategoryBehaviour,SponsorSegment}.java` · `requests/{SBRoutes,SBRequester}.java
 `patches/.../shared/misc/videoinformation/Fingerprints.kt` (the position hook) ·
 `patches/.../youtube/video/videoid/VideoIdPatch.kt` (the video-id hooks) ·
 `extensions/music/.../sponsorblock/MusicSponsorBlockConfig.java` (the UI-less template).
-In this workspace the same code is decompiled under `apk/mpp-sh/sources/` and `apk/mpp-yt/sources/`.
+To read the same code here, extract the official bundle and decompile it (see §2).
 
 **External**: [SponsorBlock API docs](https://wiki.sponsor.ajay.app/w/API_Docs) ·
 [Database and API license](https://raw.githubusercontent.com/wiki/ajayyy/SponsorBlock/Database-and-API-License.md) ·

@@ -42,10 +42,10 @@ So after any fingerprint change, verify *which* method was modified:
    of the **one-parameter** constructor, not the two-parameter sibling. For `pqy`, the patch's own
    edit must be visible as `this.c = false;` (the `instance-of` replaced by `const/4`).
 
-   At 1.90.05 (re-derived 2026-11-01) the same bundle changes exactly 33 classes, verified two ways
-   with `apk/scratch/VerifyPatched.java` (a bytecode diff against the stock dex): the set is
-   role-for-role identical to the same bundle's 1.89.09 set, and the method-level dump
-   (`VerifyMethods.java`) shows each hook at instruction 0 of the intended method. The 1.90.05 name
+   At 1.90.05 (re-derived 2026-11-01) the same bundle changes exactly 33 classes, verified two
+   ways with a bytecode diff against the stock dex (the `smali-dexlib2` harness described at the
+   bottom of this file): the set is role-for-role identical to the same bundle's 1.89.09 set, and
+   the method-level dump shows each hook at instruction 0 of the intended method. The 1.90.05 name
    map, where it differs from 1.89.09:
 
    | 1.89.09 | 1.90.05 | hook |
@@ -385,8 +385,9 @@ dex files, 27,722 classes and their methods) rather than against the decompiled 
 desugared classes jadx folds away). The counts come from a small `smali-dexlib2` harness over every
 method of every dex, because the anchors that matter are opcode-level conjunctions — a constant
 immediately before a call — and the patcher's own matcher cannot report ambiguity at all. The
-scratch harness lives in `apk/scratch/` (gitignored) and is ~200 lines over the dexlib2/guava jars
-already in the Gradle cache; rebuild it if it is gone.
+harness that produced these counts was ~200 lines of `smali-dexlib2` over the dexlib2/guava jars
+already in the Gradle cache — hand-written scratch under the gitignored `apk/` tree, since
+removed; rewrite it from this description when a measurement needs redoing.
 
 That "ambiguity is silent" failure mode was measured under the 1.x patcher the incident happened
 on. The 2.x matcher this bundle now compiles against (`app.morphe:morphe-patcher:2.0.0`) throws on

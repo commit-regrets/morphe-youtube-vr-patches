@@ -136,6 +136,7 @@ jobs:
       - name: Test the upstream version checker, release notes, and the name maps
         run: |
           node scripts/tests/UpstreamCheckTest.mjs
+          node scripts/tests/FetchStockApkTest.mjs
           node scripts/tests/SupportedVersionsNotesTest.mjs
           node scripts/tests/FingerprintsNameMapTest.mjs
           node scripts/tests/ReleaseNotesTest.mjs
