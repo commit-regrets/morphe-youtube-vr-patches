@@ -124,12 +124,16 @@ jobs:
 
       # The JUnit suite rides on buildAndroid (it depends on :patches:test). These are the other
       # headless checks: the upstream-version decision table (against the saved store page),
-      # and the Constants.kt reader/renderer that writes the "Supported app versions" section
-      # into every release's notes.
-      - name: Test the upstream version checker and the release-notes section
+      # the Constants.kt reader/renderer that writes the "Supported app versions" section into
+      # every release's notes, and the FINGERPRINTS.md name maps (measured 2026-12-07: a new
+      # version column was twice populated from the wrong map's column, claiming "unchanged"
+      # for classes that were renamed -- the chain check makes that fail CI, and its first
+      # real run caught a third instance, the 1.91.10 version-spoofs cell).
+      - name: Test the upstream version checker, release notes, and the name maps
         run: |
           node scripts/tests/UpstreamCheckTest.mjs
           node scripts/tests/SupportedVersionsNotesTest.mjs
+          node scripts/tests/FingerprintsNameMapTest.mjs
 
       # The half of the audit that needs no stock APK: every extension member a patch template names
       # must exist in the bundle's extension dex. The rest of scripts/audit-patched-apk.ps1 needs the
