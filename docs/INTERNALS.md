@@ -303,15 +303,18 @@ Known 2.x items deliberately **not** adopted here (revisit when they pinch):
   public key + Ed25519 signature); a mismatched key against the committed `.pub` fails the build,
   and a key-less environment ships unsigned (hosts do not require a signature yet).
 - **Release-notes preset**: `.releaserc` → `.releaserc.js` with the
-  `.github/scripts/changelog-preset.mjs` wrapper (release-notes-generator `config` option). Two
-  fixes for the generated notes, which are read in Morphe Desktop's "Patch notes" viewer, not
-  only on GitHub: housekeeping types (`chore`/`docs`/`ci`/`test`/`refactor`/`style`/`build`) are
-  `effect: 'hidden'` — the Dependabot-bullet dump that v1.25.0 shipped above its first heading is
-  gone — and commit bodies render as an indented continuation under each entry (the
-  conventionalcommits template has no body slot, so the wrapper appends the body into `subject`
-  after the preset's own transform; the preset field is `effect`, **not** `hidden` — v10 renamed
-  it, and a `hidden: true` key silently keeps the entry). Release triggering (commit-analyzer
-  rules) is byte-equal to the old config. Dry test: `build/probe/changelog-drytest.mjs`.
+  `.github/scripts/changelog-preset.mjs` wrapper (release-notes-generator `config` option). The
+  notes are read in Morphe Desktop's "Patch notes" viewer as well as GitHub, so they are shaped
+  like the community app notes: every entry carries an app/patch label (`**YouTube VR:**`, or a
+  mapped patch scope such as `SponsorBlock`/`Video quality`), housekeeping types
+  (`chore`/`docs`/`ci`/`test`/`refactor`/`style`/`build`) and internal scopes (`ci`, `build`,
+  `deps`, `dependabot`, `check-upstream`, ...) are hidden, and a commit body's first meaningful
+  detail (after a lead-in sentence ending in `:`) becomes a nested bullet capped at 220
+  characters. New Features sort before Bug Fixes. The preset field is `effect`, **not**
+  `hidden` — v10 renamed it, and a `hidden: true` key silently keeps the entry. Release
+  triggering (commit-analyzer rules) is byte-equal to the old config. `ReleaseNotesTest.mjs`
+  renders synthetic commits through the real generator and preset; `release-debug.mjs` renders
+  the real preset against the latest tag's commits at release time.
 
 Building against 2.0.0 needed either `read:packages` on the GitHub token
 (`gh auth refresh -s read:packages`) or a `morphe-patcher` clone next to this repo whose

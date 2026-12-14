@@ -32,6 +32,8 @@ on:
       # either file has to re-run the build or that step verifies nothing.
       - 'package.json'
       - 'package-lock.json'
+      - '.nvmrc'
+      - '.github/scripts/**'
       - '.github/workflows/build.yml'
   # Pull requests *into* develop -- in practice the Dependabot update PRs -- are built before they
   # are merged. Without this they carried no checks at all: their head branch is a `dependabot/*`
@@ -85,6 +87,12 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
       # The same two jars the release needs: android.jar for javac, R8 for d8. Neither exists on the
       # runner, and without them the extension cannot be compiled into the bundle
       # (see patches/build.gradle.kts).
@@ -117,15 +125,17 @@ jobs:
       # The JUnit suite rides on buildAndroid (it depends on :patches:test). These are the other
       # headless checks: the upstream-version decision table (against the saved store page),
       # the Constants.kt reader/renderer that writes the "Supported app versions" section into
-      # every release's notes, and the FINGERPRINTS.md name maps (measured 2026-12-07: a new
-      # version column was twice populated from the wrong map's column, claiming "unchanged"
-      # for classes that were renamed -- the chain check makes that fail CI, and its first
-      # real run caught a third instance, the 1.91.10 version-spoofs cell).
+      # every release's notes, the release-notes preset (app/patch labels, hidden scopes, nested
+      # body details on synthetic commits), and the FINGERPRINTS.md name maps (measured
+      # 2026-12-07: a new version column was twice populated from the wrong map's column,
+      # claiming "unchanged" for classes that were renamed -- the chain check makes that fail CI,
+      # and its first real run caught a third instance, the 1.91.10 version-spoofs cell).
       - name: Test the upstream version checker, release notes, and the name maps
         run: |
           node scripts/tests/UpstreamCheckTest.mjs
           node scripts/tests/SupportedVersionsNotesTest.mjs
           node scripts/tests/FingerprintsNameMapTest.mjs
+          node scripts/tests/ReleaseNotesTest.mjs
 
       # The half of the audit that needs no stock APK: every extension member a patch template names
       # must exist in the bundle's extension dex. The rest of scripts/audit-patched-apk.ps1 needs the

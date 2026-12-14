@@ -25,6 +25,7 @@ confusing place:
 | tool | why it matters | where it is looked for |
 |---|---|---|
 | JDK 21 | Gradle, and `javac` for the extension | `JAVA_HOME` |
+| Node.js 26.15.0 (LTS) | `npm ci`, semantic-release, and the Node test suites | `.nvmrc` |
 | `android.jar` | the patch build compiles against it | `-PandroidJar`, `$ANDROID_JAR`, else `~/tools/android/android.jar` |
 | `r8.jar` | dexes the extension into the `.mpp` | `-Pr8Jar`, `$R8_JAR`, else `~/tools/r8/r8.jar` |
 | Morphe Desktop jar | applies the bundle to the APK | see the pipeline below |
@@ -364,6 +365,12 @@ section lands in the GitHub release body, `CHANGELOG.md`, the release commit mes
 The per-release *change* ("support X added, Y dropped") still comes from the commit bullet; the
 section states the *state*. `release-debug.mjs` renders the section before every release, so a
 broken plugin or a blinded parser fails there instead of mid-release.
+
+**Release notes are written for the app user, not dumped from commits.** The preset labels each
+entry with the app or patch (`**YouTube VR:**`, or `SponsorBlock`, `Video quality`, ... from the
+scope), hides housekeeping types and internal scopes (`ci`, `build`, `deps`, `test`, ...), and
+turns the first meaningful body detail into a nested bullet. Write `fix`/`feat` subjects as
+readable headlines; keep internal work under `fix(ci)`/`chore` so it stays out of the notes.
 
 **Why the release does not use `cycjimmy/semantic-release-action`.** `release.yml` invokes
 `npx semantic-release` from this repository's own `node_modules`, and that is load-bearing. The action
