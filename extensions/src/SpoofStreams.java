@@ -101,8 +101,10 @@ public final class SpoofStreams {
     /**
      * Whether the previous prepare carried an ad response ({@code m} non-empty). The period after
      * an ad period must first-read fresh URLs -- the ad period consumed the previous set's first
-     * read -- so this flag forces the next prepare to re-fetch. Read and written only inside {@link
-     * #augmentPlayerResponse}'s locked section on the prepare thread.
+     * read -- so this flag forces the next prepare to re-fetch. Written only by {@link
+     * #augmentPlayerResponse} (prepare threads) and marked volatile for visibility across them;
+     * there is no lock, and none is needed -- the flag is a hint whose worst race costs one extra
+     * prepare cycle, the same failure mode a seek racing a prepare does.
      */
     private static volatile boolean lastResponseWasAd;
 
@@ -600,27 +602,29 @@ public final class SpoofStreams {
                             || lastResponseWasAd
                             || urlCacheExpired(System.currentTimeMillis(), cachedAt)
                             || streamingData == null;
-            lastResponseWasAd = adResponse;
+            // The reason is selected BEFORE the flag is overwritten: the "follows an ad period"
+            // branch reads the PREVIOUS prepare's state, which is the whole point of the label.
+            String dropReason = null;
             if (refetch && streamingData != null) {
-                String reason;
                 if (adResponse) {
-                    reason = "this prepare is an ad period";
+                    dropReason = "this prepare is an ad period";
                 } else if (lastResponseWasAd) {
-                    reason = "this prepare follows an ad period";
+                    dropReason = "this prepare follows an ad period";
                 } else {
-                    reason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
+                    dropReason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
                 }
                 log(
                         "augment: dropping the cached URLs for "
                                 + videoId
                                 + " -- "
-                                + reason
+                                + dropReason
                                 + " (a new playback period must first-read fresh URLs; a used URL"
                                 + " is refused, measured 2026-12-14)");
                 CACHE.remove(videoId);
                 CACHE_AT.remove(videoId);
                 streamingData = null;
             }
+            lastResponseWasAd = adResponse;
             if (streamingData == null) {
                 if (System.currentTimeMillis() < nextAttemptAt) {
                     fallBackToNative(videoId, "the spoof is in its retry cooldown", true);
