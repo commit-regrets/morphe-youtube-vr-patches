@@ -335,10 +335,10 @@ pair as CI and do not carry the included build's own Gradle warnings.
 
 ## Where the raw material is
 
-`apk/` is gitignored: the stock APK, the decompiled sources (`apk/jadx-out`), the decompiled
-official bundles used as reference (`apk/mpp-*`), logs, and patched builds. It is all reproducible:
-re-decompile with jadx, and re-derive anchors with the workflow in
-.
+`apk/` is gitignored: the stock APKs and the patched builds. Decompile trees, logs and scratch
+harnesses are cleared with each housekeeping pass and are all reproducible: re-decompile with
+jadx, and re-derive anchors with the workflow in [FINGERPRINTS.md](FINGERPRINTS.md) (the measuring
+harnesses are hand-written per pass — see [APP-NAME-CARD.md](APP-NAME-CARD.md)).
 
 Local scratch — candidate anchors, hypotheses, name dumps — goes in `docs/LOCAL-NOTES.md`, which is
 gitignored on purpose.
