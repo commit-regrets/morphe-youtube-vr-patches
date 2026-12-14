@@ -37,7 +37,6 @@ confusing place:
 
 ```powershell
 $env:JAVA_HOME="C:\Users\<your-user>\tools\jdk21"
-$env:GITHUB_ACTOR=(gh api user -q .login); $env:GITHUB_TOKEN=(gh auth token)   # for dependency fetch
 .\gradlew.bat buildAndroid --no-daemon --console=plain
 pwsh -NoProfile -File scripts\patch-and-install.ps1 -Apk apk\com.google.android.apps.youtube.vr.oculus.apk `
     -PackageName app.morphe.android.youtube -AppName "YouTube VR (patched)"
@@ -390,10 +389,12 @@ creates the version tag after publishing, and a failed release aborts the step u
 **Settings the workflows need:** Settings → Actions → General → Workflow permissions → *Allow GitHub
 Actions to create and approve pull requests*. Without it `open_pull_request.yml` fails with a 403.
 
-**The build needs no PAT.** `GITHUB_TOKEN` plus `permissions: packages: read` is enough to read the
-Morphe registry from GitHub Packages. The failures that looked like an auth problem were a YAML error
-(`steps:` sharing a line with an env value), which makes the workflow unparseable and fails the run in
-0s with no log at all -- a zero-second run without a log means a broken workflow file, not a credential.
+**The build needs no credentials.** The Morphe Gradle plugin is published on the Gradle Plugin
+Portal and the patcher on Maven Central (smali comes from JitPack), so `GITHUB_TOKEN` and
+`permissions: packages: read` are no longer part of the build. The failures that looked like an auth
+problem were a YAML error (`steps:` sharing a line with an env value), which makes the workflow
+unparseable and fails the run in 0s with no log at all -- a zero-second run without a log means a
+broken workflow file, not a credential.
 
 **Actions are pinned to major version tags**, not exact patch tags: `actions/checkout@v7`,
 `actions/setup-java@v6`, `actions/upload-artifact@v7`. That is deliberate -- the monthly Dependabot

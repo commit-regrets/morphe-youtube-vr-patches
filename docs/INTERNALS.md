@@ -94,8 +94,8 @@ something we tested.
 
 ## Verifying a change
 
-1. Build the bundle: `./gradlew buildAndroid` (needs `JAVA_HOME`; `GITHUB_ACTOR`/`GITHUB_TOKEN` are
-   read from the environment by `settings.gradle.kts`).
+1. Build the bundle: `./gradlew buildAndroid` (needs `JAVA_HOME`; the new Morphe plugin and patcher
+   are public, so no registry credentials are read).
 2. Apply with diagnostics on, so diagnostics-gated hooks are exercised too:
    `java -jar morphe-desktop-<version>-all.jar patch --patches patches/build/libs/patches-<v>.mpp -OenableDiagnostics=true --result-file out.json -o out.apk <stock apk>`
    For a local build that only needs *this port's* log lines, `-OforceVerboseLogging=true` is the
@@ -291,8 +291,8 @@ Known 2.x items deliberately **not** adopted here (revisit when they pinch):
   this dev line). It brings the same `buildAndroid`/`.mpp`/`patches { about { … } }` surface the
   scripts and release flow already use, plus `Patcher-Version: 2.0.0` in the bundle manifest. The
   extension pipeline in `patches/build.gradle.kts` is untouched. Catalog needed the `smali`
-  library alias the plugin reads. Resolving the plugin needs `read:packages` on the GitHub token
-  (one `gh auth refresh -h github.com -s read:packages`; the mavenLocal publish fallback was
+  library alias the plugin reads. Resolving that old plugin needed `read:packages` on the GitHub
+  token (one `gh auth refresh -h github.com -s read:packages`; the mavenLocal publish fallback was
   tried and dropped — the plugin's Maven publications GPG-sign, which is a dev-machine setup the
   README assumes).
 - **Bundle signing (`PatchBundleSignature`)**: `./gradlew :patches:generateSigningKey` wrote the
@@ -313,13 +313,19 @@ Known 2.x items deliberately **not** adopted here (revisit when they pinch):
   it, and a `hidden: true` key silently keeps the entry). Release triggering (commit-analyzer
   rules) is byte-equal to the old config. Dry test: `build/probe/changelog-drytest.mjs`.
 
-Building against 2.0.0 needs either `read:packages` on the GitHub token
+Building against 2.0.0 needed either `read:packages` on the GitHub token
 (`gh auth refresh -s read:packages`) or a `morphe-patcher` clone next to this repo whose
 `gradle.properties` `version` equals the catalog pin. `settings.gradle.kts` substitutes that
 sibling only then — a 2.1.0 checkout next to a 2.0.0 pin is left unused and resolved from the
 registry, because the smali jar is paired with the pin. CI never sees the sibling. The
 bundle now requires a 2.x host at run time: patcher 1.x runtimes have neither `classDefByStrings`
 nor the resource APIs (`decode`/`get`/`dependsOn`), so Desktop 1.19-and-earlier cannot apply it.
+
+**Current coordinates (2026-12-14):** the plugin is `software.morphe.patches` 2.3.1 from the
+Gradle Plugin Portal, the patcher is `io.github.morpheapp:morphe-patcher` 2.9.0 from Maven Central
+(smali `a68ae1212f`, which matches the patcher's own pin), and the current hosts are Manager 2.11.0
+and Desktop 2.7.0 on patcher 2.9.0. `check-apk.ps1` passes with the Desktop 2.7.0 CLI, and no
+GitHub Packages credentials are involved.
 
 ## Where the raw material is
 
