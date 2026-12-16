@@ -264,9 +264,9 @@ So after any fingerprint change, verify *which* method was modified:
    sibling). The flip dropped the 1.91.10 target in the same change, together with its fingerprint
    branches (`Lmiq;->o/p`, the ad-slot accessors) and the `0x7f0b0a3e...` seek-bar id set.
 
-   At 1.94.08 (re-derived 2026-12-16) the bundle patches the role-for-role identical 29-site set
-   with default options (30 with diagnostics — the 30th is `Lorz;->l()`, the diagnostics-gated
-   innertube route log), verified with the full audit clean against the generated
+   At 1.94.08 (re-derived 2026-12-16) the bundle patches a 29-site set with default options (30
+   with diagnostics — the 30th is `Lorz;->l()`, the diagnostics-gated innertube route log),
+   verified with the full audit clean against the generated
    `tools/dexaudit/roles/1.94.08.json` (29 sites, same set as 1.93.10), and the bare `check-apk`
    gate green for all three APKs then supported (the flip below drops 1.92.11). The re-derivation
    measured clean with the scratch
@@ -358,6 +358,20 @@ So after any fingerprint change, verify *which* method was modified:
    The flip dropped the 1.92.11 target in the same change, together with its fingerprint
    branches (`Lmhq;->i/j`, the ad-slot accessors; the readable `PlatypusEnablingManager` SABR
    branch; the 8-parameter binder bound) and the `0x7f0b0a1f...` seek-bar id set.
+
+   **One extension-side fix shipped the same evening, for both supported versions**: the first
+   1.94.08 install passed every launch/playing/ad check, but a fast-forward looped on buffering --
+   the app implements a scrub as `MedialibPlayer.loadVideo(positionMs=…)`, a fresh prepare the
+   wrapper-**seek** funnel's cache drop never sees, so each retry re-assigned the cached,
+   already-read URL set (342 `loadVideo` retries in one capture). The drop moved to
+   `SpoofStreams.onPlaybackRestart()` (retiring the `onSeekTriggered` name) and is injected at
+   instruction 0 of BOTH funnels -- the seek method and the one-parameter loadVideo method (the
+   literal is now the shared `LOAD_VIDEO_LITERAL`, since SponsorBlockPatch mines the same method).
+   The site *count* stays 29 per version (the loadVideo site already carried SponsorBlock's
+   video-id capture; the inventory lists the restart drop last, which is what the roles files
+   record), and both roles files were regenerated from the fix build: `Lppk;#p` / `Lpyv;#p`
+   renamed calls, `Lppk;#k` / `Lpyv;#k` now recording the restart drop. Mechanism and device
+   evidence in docs/SPONSORBLOCK-NOTES.md's 403-storm section.
 
    **One structural change shipped with 1.94.08 that was not a fingerprint**: the first patched
    build **would not open at all** — `VerifyError: Verifier rejected class …Application:

@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ytvr.patches.shared.Constants.COMPATIBILITY_YOUTUBE_VR
+import app.ytvr.patches.shared.LOAD_VIDEO_LITERAL
 import app.ytvr.patches.shared.applicationOnCreateFingerprint
 import app.ytvr.patches.shared.callsMethodOn
 import app.ytvr.patches.shared.holdsStringLiteral
@@ -41,14 +42,9 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-/**
- * The loadVideo log literal, unique to the player wrapper's `j` (measured: 1
- * method). String anchors compare the whole dex string (this repo's
- * `holdsStringLiteral` is exact equality), so this is the literal in full.
- */
-private const val LOAD_VIDEO_LITERAL =
-    "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
-        "videoId=%s volume=%s pauseOnLastFrame=%b)"
+// The loadVideo log literal now lives in ExtensionPatch as LOAD_VIDEO_LITERAL: the URL-cache
+// owner injects the same method this patch mines (the fast-forward fix of 2026-12-16), so one
+// constant serves both.
 
 /** The seekTo log literal, unique to the same wrapper's seek (measured: 1 method). */
 private const val SEEK_LITERAL = "MedialibPlayer.seekTo(positionMillis=%d)"

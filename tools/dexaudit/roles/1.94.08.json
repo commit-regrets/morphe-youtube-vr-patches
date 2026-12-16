@@ -130,13 +130,13 @@
     },
     {
       "site": "Lpyv;#k",
-      "call": "Lapp/ytvr/extension/SponsorSkipController;->onLoadVideo(Ljava/lang/Object;)V",
-      "role": "player loadVideo (video-id capture)"
+      "call": "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
+      "role": "player loadVideo: video-id capture (SponsorBlock) + the playback-restart cache drop, whose reference the inventory lists last"
     },
     {
       "site": "Lpyv;#p",
-      "call": "Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",
-      "role": "player seek (spoof retry trigger)"
+      "call": "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
+      "role": "playback-restart cache invalidation (seek drag + fast-forward jump)"
     },
     {
       "site": "Lsie;#<init>",
