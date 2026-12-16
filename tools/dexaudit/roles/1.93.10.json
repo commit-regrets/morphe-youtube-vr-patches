@@ -131,7 +131,11 @@
     {
       "site": "Lppk;#k",
       "call": "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
-      "role": "player loadVideo: video-id capture (SponsorBlock) + the playback-restart cache drop, whose reference the inventory lists last"
+      "calls": [
+        "Lapp/ytvr/extension/SponsorSkipController;->onLoadVideo(Ljava/lang/Object;)V",
+        "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V"
+      ],
+      "role": "player loadVideo: video-id capture (SponsorBlock) + the playback-restart cache drop (both calls pinned)"
     },
     {
       "site": "Lppk;#p",

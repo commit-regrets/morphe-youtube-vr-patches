@@ -15,6 +15,7 @@ import app.ytvr.patches.shared.LOAD_VIDEO_LITERAL
 import app.ytvr.patches.shared.applicationOnCreateFingerprint
 import app.ytvr.patches.shared.callsMethodOn
 import app.ytvr.patches.shared.holdsStringLiteral
+import app.ytvr.patches.shared.loadVideoFingerprint
 import app.ytvr.patches.shared.skipAdCountdownFingerprints
 import app.ytvr.patches.shared.videoStreamingDataCtorFingerprint
 import app.ytvr.patches.storedChoice
@@ -171,8 +172,8 @@ private fun Method.matchedSeekbarIds(): SeekbarIds? = matchingSeekbarSets().firs
  * one id (1.90.05's seekbar was 1.89.09's seekbar_buffered) and 1.91.10 and 1.90.05 shared two
  * ids (between those builds `0x7f0b0a3e` changed role from container to seekbar and
  * `0x7f0b0a41` from position to container); 1.90.05 was dropped with the 2026-11-22 flip and
- * 1.91.10 with the 2026-12-14 flip. The two supported sets today share none: 1.92.11's window
- * moved down ~0x1f from 1.91.10's and 1.93.10's moved up ~0x2b. A denser overlap could make
+ * 1.91.10 with the 2026-12-14 flip. The two supported sets today share none: 1.94.08's window
+ * moved up ~0x5f from 1.93.10's. A denser overlap could make
  * two sets match one method; the
  * bake site throws in that case instead of baking the first set's ids into the wrong build.
  */
@@ -886,18 +887,6 @@ private fun BytecodePatchContext.relabelParallelStack(target: String) {
     }
     setupMethod.addInstructions(inflateIndex + 1, "return-void")
 }
-
-/**
- * The player wrapper's loadVideo (its one-parameter method carrying the
- * `MedialibPlayer.loadVideo(cpn=` log literal; measured: 1 method). This is the
- * player handover: the extension captures the instance here, resets per-video
- * state and starts the fetch.
- */
-private val loadVideoFingerprint = Fingerprint(
-    returnType = "V",
-    strings = listOf(LOAD_VIDEO_LITERAL),
-    custom = { method, _ -> method.parameterTypes.size == 1 },
-)
 
 /**
  * The time-info snapshot: the method that builds the player's `MedialibPlayerTimeInfo`

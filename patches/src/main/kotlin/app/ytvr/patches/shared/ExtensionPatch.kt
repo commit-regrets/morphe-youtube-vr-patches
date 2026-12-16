@@ -90,10 +90,11 @@ internal const val LOAD_VIDEO_LITERAL =
 /**
  * The player wrapper's loadVideo -- the player handover, and the funnel a fast-forward jump goes
  * through: the app implements a scrub as {@code loadVideo(positionMs=…)} rather than as a seek
- * (measured 2026-12-16 on 1.94.08, see [spoofSeekFingerprint]'s injection comment). This is the
- * second injection site of the playback-restart cache drop.
+ * (measured 2026-12-16 on 1.94.08, see [spoofSeekFingerprint]'s injection comment). Shared with
+ * SponsorBlockPatch, which mines this method for the video-id capture, so the second injection
+ * site of the playback-restart cache drop and the SponsorBlock hook always agree on the anchor.
  */
-private val playbackLoadFingerprint = Fingerprint(
+internal val loadVideoFingerprint = Fingerprint(
     returnType = "V",
     strings = listOf(LOAD_VIDEO_LITERAL),
     custom = { method, _ -> method.parameterTypes.size == 1 },
@@ -903,7 +904,7 @@ val extensionPatch = bytecodePatch(
         // the seek funnel had the drop). SponsorBlock's own hook fires on this method too; the
         // two injected calls are independent. Zero-register invoke, so it verifies at
         // instruction 0 of any frame (the 1.94.08 two-register-onCreate lesson).
-        playbackLoadFingerprint.method.addInstructions(
+        loadVideoFingerprint.method.addInstructions(
             0,
             "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
         )

@@ -16,7 +16,7 @@ the player wrapper and by the `onSeeked` hook respectively. `git log` has the re
 design question it debated ever comes back.*
 
 *Measured against YouTube VR 1.88.10 and re-verified on the device at each supported pair since,
-most recently against 1.92.11 (2026-11-22; the class names this document cites are per-version --
+most recently against 1.94.08 (2026-12-16; the class names this document cites are per-version --
 `pwe`/`pwd`/`ablw` are `pyg`/`pyf`/`abnu` on 1.90.05 and `pyk`/`pyj`/`abvg` on 1.92.11, with the
 backend interface `qhg`→`qjr`; see the name map in FINGERPRINTS.md).*
 
@@ -1259,8 +1259,9 @@ playback, and each is something a user is likely to notice or to file as a bug:
   Device check 2026-12-14 (P2JjlayovG8): SponsorBlock's auto-skip fired at 40.781 s and the seek
   was confirmed at 125.341 s; that launch's spoof fetch was refused (`/player` returned no
   streamingData), so playback fell back to native, the cache was empty and the skip-path
-  invalidation log could not be observed. The skip-path invalidation still needs one launch with
-  the spoof accepted.
+  invalidation log could not be observed. The skip path was exercised on 2026-12-16 with the
+  spoof accepted (`ad slots: the app's response carries none`): a SponsorBlock skip was confirmed
+  and the stats recorded the skipped segment.
 - **a fast-forward is not a seek -- the second funnel, fixed 2026-12-16.** Reported on the 1.94.08
   build as "if I fast forward it keeps on buffering" (and present on 1.93.10 alike; the 2026-12-14
   fix above covered only the wrapper-*seek* funnel). The capture that named it: the drag path

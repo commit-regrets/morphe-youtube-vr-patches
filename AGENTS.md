@@ -1,6 +1,6 @@
 # AGENTS.md — how to work on this repo
 
-A Morphe/ReVanced patch bundle for **YouTube VR 1.93.10 and 1.92.11** on Quest 3 (`eureka`, Snapdragon XR2 Gen 2),
+A Morphe/ReVanced patch bundle for **YouTube VR 1.94.08 and 1.93.10** on Quest 3 (`eureka`, Snapdragon XR2 Gen 2),
 plus a Java extension injected into the app. Read this before touching anything; the traps in
 "Measured traps" have each cost a full build-install-device cycle.
 
@@ -197,7 +197,7 @@ crash fix that was in the source.
 | reachability | an app method we injected into that nothing calls. The audit resolves the legitimate shapes itself -- a supertype declaration the method overrides (a lifecycle callback, or Cronet's request factory), a call site or method handle (a lambda), and a native library containing a name long enough to mean anything -- and only complains about what is left. `tools/dexaudit/known-callerless.txt` is the escape hatch for a genuine case it cannot prove, and it is **empty**: the 2026-10-13 build's 26 hooks are all explained by the tool. This is the check that would have flagged the DRC patch on day one, which overrode nothing and was read by nothing |
 | cast lint | an object result stored into a field of another type with no `check-cast`: the `saj` VerifyError, which launches fine and dies at the first video. `-SelfTest` points the lint at the pre-fix fixture and fails if it does not fire -- CI runs that, because a lint that cannot fire is worse than none |
 | settings XML | an unqualified `@name` reference (the encoder stores it as a raw string and the hub crashes on inflation), plus a printed list of the hub's rows and summaries, so a row whose advice `CategoryRows` overwrites is visible instead of invisible |
-| role match (`-Roles <json>`, driven by `check-apk.ps1`) | a re-anchor whose fingerprint matched the wrong-shaped-but-wrong method: the patch run stays green and only this check notices the hook moved house. `tools/dexaudit/roles/<version>.json` holds the verified build's injection-site set (site, extension call, role); the patched APK's inventory must equal it exactly. Generated from a verified build when a version is re-anchored -- a supported version without a roles file fails `check-apk`. The diagnostics build adds one site the default-options file omits (the innertube route log), and the ad-slot accessors cannot appear at all (their early return carries no extension reference; their exact-name fingerprint branches fail loudly on a rename instead) |
+| role match (`-Roles <json>`, driven by `check-apk.ps1`) | a re-anchor whose fingerprint matched the wrong-shaped-but-wrong method: the patch run stays green and only this check notices the hook moved house. `tools/dexaudit/roles/<version>.json` holds the verified build's injection-site set (site, extension call(s), role; a multi-reference site lists every call in `calls`); the patched APK's inventory must equal it exactly. Generated from a verified build when a version is re-anchored -- a supported version without a roles file fails `check-apk`. The diagnostics build adds one site the default-options file omits (the innertube route log), and the ad-slot accessors cannot appear at all (their early return carries no extension reference; their exact-name fingerprint branches fail loudly on a rename instead) |
 | bundle mode (run by `build.yml`) | a patch template naming an extension member the extension dex does not have -- the half that needs no stock APK. The templates' injected smali lives in *string constants*, so the same `Lclass;->member` pattern reads out of whichever shape the bundle carries: a patcher 1.x template dex, or the `.class` template files a patcher 2.x bundle ships under `app/` (a dex-only scan found **0 references** there and passed vacuously -- caught by the pre-push review 2026-10-30). Membership is the exact `Lclass;->name` from `DexAudit extmembers`, not a substring of the dex: `log` used to satisfy `logGateToggle`. A same-length mutation (`bindRow`->`bindRoX`) fails the audit with exit 1 |
 
 **Four of these checks were wrong when first written, and each failed silently rather than noisily** --
@@ -368,8 +368,8 @@ gate before merging, and it shows on the pull request because the PR's head comm
 `generateNotes` plugin `.github/scripts/supported-versions-notes.mjs` reads the `AppTarget`s out of
 `Constants.kt` (via the shared reader `scripts/supported-versions.mjs`, which
 `scripts/check-upstream-version.mjs` also imports -- one JS parser, mirrored by
-`SupportedVersionsPolicyTest`) and renders "This release patches **YouTube VR 1.93.10** and
-**1.92.11** (Meta Quest)…". Because semantic-release concatenates `generateNotes` output, the
+`SupportedVersionsPolicyTest`) and renders "This release patches **YouTube VR 1.94.08** and
+**1.93.10** (Meta Quest)…". Because semantic-release concatenates `generateNotes` output, the
 section lands in the GitHub release body, `CHANGELOG.md`, the release commit message, and
 `patches-bundle.json`'s description -- which is what Morphe Desktop's "Patch notes" viewer shows.
 The per-release *change* ("support X added, Y dropped") still comes from the commit bullet; the
