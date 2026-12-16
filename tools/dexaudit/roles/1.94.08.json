@@ -1,5 +1,5 @@
 {
-  "version": "1.92.11",
+  "version": "1.94.08",
   "buildOptions": "default (no diagnostics; the diagnostics build adds the innertube route-log site)",
   "note": "Expected extension-injection sites for this app version, from the verified re-derivation build. scripts/check-apk.ps1 re-derives the inventory from the patched APK (DexAudit inventory) and requires exact site-set and call equality. When re-anchoring a new version, generate the new file from that build and review the roles against docs/FINGERPRINTS.md before committing it.",
   "sites": [
@@ -9,12 +9,17 @@
       "role": "preference row binder (category colours + behaviour pickers)"
     },
     {
-      "site": "Laxo;#a",
+      "site": "Laux;#a",
       "call": "Lapp/ytvr/extension/PotUrls;->onBuild(Ljava/lang/Object;)V",
       "role": "DataSpec build normalisation (media GET fix)"
     },
     {
-      "site": "Lcgp;#h",
+      "site": "Lbb;#ad",
+      "call": "Lapp/ytvr/extension/SpoofStreams;->sabrNotForced()Z",
+      "role": "Platypus enable gating (SABR decision)"
+    },
+    {
+      "site": "Lccg;#h",
       "call": "Lapp/ytvr/extension/ModSettingsUi;->onSettingsHidden(Ljava/lang/Object;)V",
       "role": "settings fragment view-destroyed (hub deregistration)"
     },
@@ -31,122 +36,121 @@
     {
       "site": "Lcom/google/android/apps/youtube/vr/application/YouTubeVrTikTokRoot_Application;#onCreate",
       "call": "Lapp/ytvr/extension/VideoQuality;->buildDefault:Ljava/lang/String;",
-      "role": "Application.onCreate baked defaults (quality, overlay ids, log gate)"
+      "role": "Application.onCreate wiring (mod defaults + logging gate)"
     },
     {
       "site": "Lcom/google/android/libraries/youtube/media/interfaces/CuePointDataProviderWrapper$NativeCallback;#onCuepointList",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdPath(Ljava/lang/String;)V",
-      "role": "SABR cue-point callback (report path)"
+      "role": "native cue-point list (server ad breaks, reporting)"
     },
     {
-      "site": "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlatypusEnablingManager;#c",
-      "call": "Lapp/ytvr/extension/SpoofStreams;->sabrNotForced()Z",
-      "role": "Platypus enable gating (SABR decision)"
-    },
-    {
-      "site": "Lfob;#b",
+      "site": "Lfid;#b",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdCountdown(I)V",
-      "role": "skip-ad countdown 1 (ad-on-screen signal)"
+      "role": "skip-ad countdown 1"
     },
     {
-      "site": "Lgas;#ad",
+      "site": "Lfur;#ad",
       "call": "Lapp/ytvr/extension/ModSettingsUi;->onSettingsShown(Ljava/lang/Object;)V",
-      "role": "settings holder view-created (hub registration)"
+      "role": "live-stack holder view-created (hub registration)"
     },
     {
-      "site": "Lgxj;#<init>",
+      "site": "Lgul;#<init>",
       "call": "Lapp/ytvr/extension/SkipButtonCard;->attachActivity(Ljava/lang/Object;)V",
-      "role": "skip-Ad button constructor (SkipButtonCard host)"
+      "role": "skip-Ad-button constructor (SkipButtonCard anchor)"
     },
     {
-      "site": "Lgxj;#b",
+      "site": "Lgul;#b",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdCountdown(I)V",
-      "role": "skip-ad countdown 2 (ad-on-screen signal)"
+      "role": "skip-ad countdown 2"
     },
     {
-      "site": "Lgxl;#<init>",
+      "site": "Lguo;#<init>",
       "call": "Lapp/ytvr/extension/SponsorBlockOverlay;->attach(Landroid/view/View;)V",
-      "role": "seek-bar binder constructor (overlay attach)"
+      "role": "seek-bar binder (overlay attach)"
     },
     {
-      "site": "Lgxl;#e",
+      "site": "Lguo;#e",
       "call": "Lapp/ytvr/extension/SponsorBlockOverlay;->onTimeline(JJJJ)V",
-      "role": "seek-bar timeline update (marker geometry)"
+      "role": "seek-bar timeline (overlay markers)"
     },
     {
-      "site": "Lmmb;#a",
+      "site": "Lmfe;#a",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdPath(Ljava/lang/String;)V",
       "role": "PlayerBytes layout bootstrap (neutered)"
     },
     {
-      "site": "Lmvj;#a",
+      "site": "Lmoo;#a",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdPath(Ljava/lang/String;)V",
-      "role": "PlayerBytes slot detector (reports no slot)"
+      "role": "PlayerBytes CISA slot detector (neutered)"
     },
     {
-      "site": "Lmvo;#a",
+      "site": "Lmos;#a",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdPath(Ljava/lang/String;)V",
-      "role": "ad-break renderer (empty-list early return site)"
+      "role": "ad-break renderer (empty-list early return target for the slot pair)"
     },
     {
-      "site": "Lnqk;#a",
+      "site": "Lnki;#a",
       "call": "Lapp/ytvr/extension/QuicTransport;->quicEnabled()Z",
-      "role": "Cronet engine builder QUIC gate"
+      "role": "QUIC engine gate"
+    },
+    {
+      "site": "Looo;#<init>",
+      "call": "Lapp/ytvr/extension/SpoofStreams;->augmentPlayerResponse(Ljava/lang/Object;)V",
+      "role": "streaming-data ctor (spoof augment + video-id capture)"
     },
     {
       "site": "Lorg/chromium/net/impl/CronetUrlRequestContext;#newUrlRequestBuilder",
       "call": "Lapp/ytvr/extension/PotUrls;->filterUrl(Ljava/lang/String;)Ljava/lang/String;",
-      "role": "Cronet request filter (ad creative / tracker rewrite)"
+      "role": "Cronet request builder (URL filter)"
     },
     {
-      "site": "Lotp;#<init>",
-      "call": "Lapp/ytvr/extension/SpoofStreams;->augmentPlayerResponse(Ljava/lang/Object;)V",
-      "role": "streaming-data constructor (spoof augment; SB player-response capture)"
-    },
-    {
-      "site": "Lpuu;#<init>",
+      "site": "Lpvb;#<init>",
       "call": "Lapp/ytvr/extension/SpoofStreams;->umpRewriteAllowed(I)I",
-      "role": "media data-source constructor (UMP rewrite gate)"
+      "role": "media data source ctor (UMP rewrite gate)"
     },
     {
-      "site": "Lpyj;#m",
-      "call": "Lapp/ytvr/extension/SponsorSkipController;->onPaused()V",
-      "role": "player state: paused"
-    },
-    {
-      "site": "Lpyj;#r",
-      "call": "Lapp/ytvr/extension/SponsorSkipController;->onPlaying()V",
-      "role": "player state: playing"
-    },
-    {
-      "site": "Lpyj;#x",
-      "call": "Lapp/ytvr/extension/SponsorSkipController;->onSeeked(J)V",
-      "role": "player state: seeked"
-    },
-    {
-      "site": "Lpyj;#z",
+      "site": "Lpyu;#A",
       "call": "Lapp/ytvr/extension/SponsorSkipController;->onStopped()V",
-      "role": "player state: stopped"
+      "role": "player stopped"
     },
     {
-      "site": "Lpyk;#k",
-      "call": "Lapp/ytvr/extension/SponsorSkipController;->onLoadVideo(Ljava/lang/Object;)V",
-      "role": "player handover: loadVideo (capture, reset, fetch)"
+      "site": "Lpyu;#n",
+      "call": "Lapp/ytvr/extension/SponsorSkipController;->onPaused()V",
+      "role": "player paused"
     },
     {
-      "site": "Lpyk;#p",
-      "call": "Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",
-      "role": "player seek (drops the stream-URL cache; googlevideo refuses re-requests of a used URL)"
+      "site": "Lpyu;#s",
+      "call": "Lapp/ytvr/extension/SponsorSkipController;->onPlaying()V",
+      "role": "player playing"
     },
     {
-      "site": "Lsel;#<init>",
+      "site": "Lpyu;#y",
+      "call": "Lapp/ytvr/extension/SponsorSkipController;->onSeeked(J)V",
+      "role": "player seeked"
+    },
+    {
+      "site": "Lpyv;#k",
+      "call": "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
+      "calls": [
+        "Lapp/ytvr/extension/SponsorSkipController;->onLoadVideo(Ljava/lang/Object;)V",
+        "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V"
+      ],
+      "role": "player loadVideo: video-id capture (SponsorBlock) + the playback-restart cache drop (both calls pinned)"
+    },
+    {
+      "site": "Lpyv;#p",
+      "call": "Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
+      "role": "playback-restart cache invalidation (seek drag + fast-forward jump)"
+    },
+    {
+      "site": "Lsie;#<init>",
       "call": "Lapp/ytvr/extension/VideoQuality;->fixInitialResolution(Ljava/lang/Object;)Ljava/lang/Object;",
-      "role": "video-quality constructor (starting resolution)"
+      "role": "video quality initial-resolution fix"
     },
     {
-      "site": "Lues;#s",
+      "site": "Lukp;#p",
       "call": "Lapp/ytvr/extension/PotUrls;->onAdPath(Ljava/lang/String;)V",
-      "role": "ad-break request (fetch neutralised)"
+      "role": "ad-break request (neutered)"
     }
   ]
 }
