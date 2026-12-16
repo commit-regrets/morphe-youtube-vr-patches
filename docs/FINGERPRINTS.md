@@ -268,7 +268,8 @@ So after any fingerprint change, verify *which* method was modified:
    with default options (30 with diagnostics — the 30th is `Lorz;->l()`, the diagnostics-gated
    innertube route log), verified with the full audit clean against the generated
    `tools/dexaudit/roles/1.94.08.json` (29 sites, same set as 1.93.10), and the bare `check-apk`
-   gate green for all three supported APKs. The re-derivation measured clean with the scratch
+   gate green for all three APKs then supported (the flip below drops 1.92.11). The re-derivation
+   measured clean with the scratch
    `Probe194` harness (`build/probe`, per-pass convention): every stable literal
    (`MedialibPlayer.*`, `youtubei/v1`, `"ump"`, `developer_settings`, `Developer Settings`,
    `skip-ad-button`, `SEEK_SOURCE_UNKNOWN`, the CISA and PlayerAds and AdBreakResponse log
@@ -297,8 +298,8 @@ So after any fingerprint change, verify *which* method was modified:
      new `seekbar_hover_thumb` (`0x7f0b0aae`). `e(JJJJ)` remains the timeline (three
      `setLayoutParams` calls) and the class no longer has a synthetic `(J J J J)V` bridge at all
      (its `k` is `()V` now) — the layout call is still what separates the timeline, so nothing
-     keyed on the bridge. `Lguo;` is a *reused* name (it was the 1.90.05 binder), the same
-     recycling the DataSpec and skip-countdown names have shown.
+     keyed on the bridge. `Lguo;` is a *reused* name (it was the 1.89.09 binder — 1.90.05's
+     was `Lgum;`), the same recycling the DataSpec and skip-countdown names have shown.
    - Also moved: the streaming-data ctor is `Looo;-><init>(Laaag;)` (the one-parameter ctor
      writing the proto into its own field; the two-parameter sibling untouched in the patched
      dex), the skip-card bridge host (`Lfuh;` → **`Lfvt;`**, the activity base —
@@ -316,6 +317,7 @@ So after any fingerprint change, verify *which* method was modified:
    | 1.93.10 | 1.94.08 | hook |
    |---|---|---|
    | `Lahsl;` | `Laikb;` | user-agent spoof |
+   | `Lfhm;` | `Lfid;` | skip-ad countdown 1 (`b(I)` kept) |
    | `Laur;` | `Laux;` | DataSpec build (method `a()` kept) |
    | `Lcbx;` | `Lccg;` | the extension settings-bridge hide hook (`h()`) |
    | `Lcfv;->Q` | `Lbb;->ad` | SABR decision (`Lool;Looq;` → `Lqhy;`) |
