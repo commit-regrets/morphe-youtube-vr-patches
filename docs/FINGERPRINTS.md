@@ -320,7 +320,7 @@ So after any fingerprint change, verify *which* method was modified:
    | `Lfhm;` | `Lfid;` | skip-ad countdown 1 (`b(I)` kept) |
    | `Laur;` | `Laux;` | DataSpec build (method `a()` kept) |
    | `Lcbx;` | `Lccg;` | the extension settings-bridge hide hook (`h()`) |
-   | `Lcfv;->Q` | `Lbb;->ad` | SABR decision (`Lool;Looq;` → `Lqhy;`) |
+   | `Lcfv;` | `Lbb;` | SABR decision (`Q(Lojv;Loka;)` → `ad(Lool;Looq;)`; enum `Lpyp;` → `Lqhy;`) |
    | `Lfhw;` | `Lfiq;` | parallel settings-stack fragment (`W`, `aD`) |
    | `Lfkp;` | `Lflk;` | parallel settings click handler (`aC`; peer `Lflm;->c:Lflk;`) |
    | `Lfsq;` | `Lfty;` | live-stack fragment (`W` reads own holder field `aq:Lfur;`) |
@@ -342,7 +342,7 @@ So after any fingerprint change, verify *which* method was modified:
    | `Lppk;` | `Lpyv;` | player wrapper (`k` loadVideo, `p` seek, `f` snapshot — still `f(Ljava/lang/String;)` with the 12-interface-call cache shape) |
    | `Lryj;` | `Lsie;` | video-quality ctor |
    | `Lsdg;` | `Lsnb;` | playability |
-   | `Ltyv;->q` | `Lukp;->p` | ad-break request |
+   | `Ltyv;` | `Lukp;` | ad-break request (`q` → `p`) |
    | seek-bar ids `0x7f0b0a4a/4b/4c/4d/50/51` | `0x7f0b0aa9/aa/ab/ac/af/b0` | `SEEKBAR_SETS` |
    | settings xml ids `0x7f180013` / `0x7f180011` | **unchanged** | `SETTINGS_PREFS_IDS` |
    | `Lvsr;->a:Lvon;` | `Lwew;->a:Lwas;` | the renderer's empty-list singleton (mined) |
