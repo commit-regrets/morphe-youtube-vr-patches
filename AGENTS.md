@@ -409,8 +409,12 @@ peer mismatch and `ReleaseToolingTest` pins the config.
 **Backmerge uses `@kilianpaquier/semantic-release-backmerge`.** The Cleyrop 6.2.0 fork imports
 `semantic-release/lib/get-git-auth-url.js`, an internal path that semantic-release 26 no longer
 ships, even though its declared peer range claims `>=24`. The Kilian Paquier plugin (1.9.4) is
-the maintained replacement; its config uses `targets: [{ from: 'main', to: 'develop' }]` and
-`platform: 'github'`.
+the maintained replacement; its config uses `platform: 'github'` and **anchored regex** targets
+`^main$` -> `^develop$`. The patterns are regexes: an unanchored `develop` also matched
+`dependabot/npm_and_yarn/develop/*` and made the release try to open PRs to every such branch.
+Its `publishCmd` also runs `git checkout -- .` after `./gradlew publish -q`, because `publish`
+regenerates `patches-list.json` after `@semantic-release/git` commits it and leaves the worktree
+dirty for the backmerge checkout.
 
 **Release commits.** The workflow commits its version bump (`CHANGELOG.md`, `gradle.properties`,
 `patches-bundle.json`, `patches-list.json`, `README.md`) and back-merges into `develop`, so **always
