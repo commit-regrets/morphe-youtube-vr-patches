@@ -2,7 +2,7 @@
 # 2.9.0 -- the version the official bundle (morphe-patches v2.6.0) builds against. The current
 # hosts (Manager 2.11.0 and Desktop 2.7.0, both running patcher 2.9.0) must run 2.9-built
 # bundles because the official bundle ships exactly this pairing. Re-checked 2026-12-14.
-morphe-patcher = "2.9.0"
+morphe-patcher = "2.9.2"
 # The commit the official bundle pins alongside patcher 2.9.0. The patcher's own build pins the
 # same smali commit (a68ae1212f), so the two agree.
 smali = "a68ae1212f"
